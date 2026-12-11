@@ -19,7 +19,7 @@ interface ClaimedCredential {
 }
 
 let claimedCredential: ClaimedCredential | null = null;
-const activeTokens = new Map<string, number>();
+const revokedTokens = new Set<string>();
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 8; // 8 hours
 
 function hashPasscodeWithSalt(passcode: string, salt: string): Buffer {
@@ -44,45 +44,50 @@ function getAuthMode(): 'env' | 'claimed' | 'unclaimed' {
 }
 
 function issueSessionToken(): string {
-  const raw = crypto.randomBytes(32).toString('hex');
+  const raw = crypto.randomBytes(24).toString('hex');
+  const exp = String(Date.now() + TOKEN_TTL_MS);
+  const payload = `${raw}.${exp}`;
   const sig = crypto
     .createHmac('sha256', SESSION_SECRET)
-    .update(raw)
+    .update(payload)
     .digest('hex');
-  const token = `${raw}.${sig}`;
-  activeTokens.set(token, Date.now() + TOKEN_TTL_MS);
-  return token;
+  return `${payload}.${sig}`;
 }
 
 function verifyBearerToken(authHeader: string | undefined): boolean {
   if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
   const token = authHeader.slice('Bearer '.length).trim();
+  if (revokedTokens.has(token)) return false;
+
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
-  const [raw, sig] = parts;
-  if (!raw || !sig) return false;
+  if (parts.length !== 3) return false;
+  const [raw, exp, sig] = parts;
+  if (!raw || !exp || !sig) return false;
+
+  const expiresAt = Number(exp);
+  if (!Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+    return false;
+  }
 
   const expectedSig = crypto
     .createHmac('sha256', SESSION_SECRET)
-    .update(raw)
+    .update(`${raw}.${exp}`)
     .digest('hex');
 
-  if (!constantTimeCompareStrings(sig, expectedSig)) {
-    return false;
-  }
-
-  const expiresAt = activeTokens.get(token);
-  if (!expiresAt || Date.now() > expiresAt) {
-    activeTokens.delete(token);
-    return false;
-  }
-  return true;
+  return constantTimeCompareStrings(sig, expectedSig);
 }
 
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '16kb' }));
+
+  // Prevent browser or proxy caching on all admin auth endpoints
+  app.use('/api/admin', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    next();
+  });
 
   app.get('/api/admin/status', (_req, res) => {
     const mode = getAuthMode();
@@ -171,7 +176,7 @@ async function startServer() {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.slice('Bearer '.length).trim();
-      activeTokens.delete(token);
+      revokedTokens.add(token);
     }
     res.json({ ok: true });
   });

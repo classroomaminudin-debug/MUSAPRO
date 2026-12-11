@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 
 interface AdminLoginPanelProps {
   onSuccess: (token: string) => void;
@@ -15,12 +15,13 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   );
   const [passcode, setPasscode] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
+  const [showPasscode, setShowPasscode] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/status')
+    fetch('/api/admin/status', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (!active) return;
@@ -43,7 +44,8 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!passcode.trim()) {
+    const trimmed = passcode.trim();
+    if (!trimmed) {
       setError('Mohon masukkan sandi admin.');
       return;
     }
@@ -53,9 +55,15 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode }),
+        cache: 'no-store',
+        body: JSON.stringify({ passcode: trimmed }),
       });
       const data = await res.json();
+      if (res.status === 412) {
+        setMode('unclaimed');
+        setError('Sandi admin belum diaktivasi. Silakan atur sandi terlebih dahulu.');
+        return;
+      }
       if (!res.ok || !data?.token) {
         setError(data?.error ?? 'Sandi admin tidak sesuai.');
         return;
@@ -86,9 +94,15 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       const res = await fetch('/api/admin/claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ passcode: trimmed }),
       });
       const data = await res.json();
+      if (res.status === 409) {
+        setMode('env');
+        setError('Sandi admin sudah aktif. Silakan masuk menggunakan sandi admin.');
+        return;
+      }
       if (!res.ok || !data?.token) {
         setError(data?.error ?? 'Gagal mengaktifkan sandi admin.');
         return;
@@ -140,15 +154,25 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             >
               Sandi Admin
             </label>
-            <input
-              id="claim-passcode"
-              type="password"
-              autoComplete="new-password"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Masukkan sandi admin sekolah..."
-              className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
-            />
+            <div className="relative">
+              <input
+                id="claim-passcode"
+                type={showPasscode ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Masukkan sandi admin sekolah..."
+                className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasscode((v) => !v)}
+                aria-label={showPasscode ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-500 hover:text-stone-800 cursor-pointer"
+              >
+                {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -160,7 +184,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             </label>
             <input
               id="claim-confirm"
-              type="password"
+              type={showPasscode ? 'text' : 'password'}
               autoComplete="new-password"
               value={confirmPasscode}
               onChange={(e) => setConfirmPasscode(e.target.value)}
@@ -210,15 +234,25 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             >
               Sandi Admin
             </label>
-            <input
-              id="admin-passcode"
-              type="password"
-              autoComplete="current-password"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Masukkan sandi admin..."
-              className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
-            />
+            <div className="relative">
+              <input
+                id="admin-passcode"
+                type={showPasscode ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Masukkan sandi admin..."
+                className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasscode((v) => !v)}
+                aria-label={showPasscode ? 'Sembunyikan sandi' : 'Tampilkan sandi'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-stone-500 hover:text-stone-800 cursor-pointer"
+              >
+                {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           {error && (
