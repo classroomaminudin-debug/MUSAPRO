@@ -84,7 +84,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                 const value = e.target.value as SchoolClass | '';
                 onSelectClass(value);
               }}
-              className="w-full min-h-[46px] appearance-none pl-3.5 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full min-h-[48px] appearance-none pl-3.5 pr-10 py-2.5 text-sm font-medium bg-gradient-to-b from-white to-stone-50 border border-stone-300 rounded-xl text-stone-900 shadow-[0_3px_0_0_#d6d3d1,0_4px_10px_-3px_rgba(28,25,23,0.08)] hover:border-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] focus:shadow-[0_3px_0_0_#14532d,0_6px_14px_-3px_rgba(20,83,45,0.18)] disabled:opacity-60 disabled:shadow-none disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
             >
               <option value="">-- Pilih Kelas --</option>
               {SCHOOL_CLASSES.map((cls) => (
@@ -125,7 +125,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                 const found = STUDENTS.find((s) => s.no === num) ?? null;
                 onSelectStudent(found);
               }}
-              className="w-full min-h-[46px] appearance-none pl-3.5 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+              className="w-full min-h-[48px] appearance-none pl-3.5 pr-10 py-2.5 text-sm font-medium bg-gradient-to-b from-white to-stone-50 border border-stone-300 rounded-xl text-stone-900 shadow-[0_3px_0_0_#d6d3d1,0_4px_10px_-3px_rgba(28,25,23,0.08)] hover:border-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] focus:shadow-[0_3px_0_0_#14532d,0_6px_14px_-3px_rgba(20,83,45,0.18)] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed transition-all duration-150 cursor-pointer"
             >
               <option value="">
                 {selectedClass

@@ -61,11 +61,12 @@ const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
       <div
         role="radiogroup"
         aria-label={question}
-        className="grid grid-cols-2 gap-2.5 sm:gap-3 max-w-md"
+        className="grid grid-cols-2 gap-3 sm:gap-3.5 max-w-md"
       >
         {(['Ya', 'Tidak'] as const).map((option, idx) => {
           const selected = value === option;
           const letter = idx === 0 ? 'a' : 'b';
+          const isYes = option === 'Ya';
           return (
             <button
               key={option}
@@ -74,16 +75,25 @@ const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
               aria-checked={selected}
               name={name}
               onClick={() => onChange(option)}
-              className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 rounded-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[48px] px-3.5 sm:px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-all duration-150 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14532d] focus-visible:ring-offset-2 ${
                 selected
-                  ? option === 'Ya'
-                    ? 'bg-[#14532d] text-white border-[#14532d]'
-                    : 'bg-stone-800 text-white border-stone-800'
-                  : 'bg-stone-50 text-stone-800 border-stone-200 hover:bg-stone-100 hover:border-stone-300'
+                  ? isYes
+                    ? 'bg-gradient-to-b from-[#1b6d3d] to-[#14532d] text-white border-[#0f3f22] ring-1 ring-inset ring-white/20 shadow-[0_4px_0_0_#0b321b,0_10px_18px_-6px_rgba(20,83,45,0.45)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#0b321b]'
+                    : 'bg-gradient-to-b from-stone-700 to-stone-900 text-white border-stone-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_0_0_#1c1917,0_10px_18px_-6px_rgba(28,25,23,0.38)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#1c1917]'
+                  : 'bg-gradient-to-b from-white to-stone-50 text-stone-800 border-stone-300/90 shadow-[0_4px_0_0_#d6d3d1,0_6px_14px_-4px_rgba(28,25,23,0.08)] hover:-translate-y-0.5 hover:border-stone-400 hover:shadow-[0_5px_0_0_#c7c3be,0_10px_18px_-4px_rgba(28,25,23,0.12)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#d6d3d1]'
               }`}
             >
-              <span className="whitespace-nowrap">
-                {letter}. {option}
+              <span className="flex items-center gap-2.5 whitespace-nowrap">
+                <span
+                  className={`w-6 h-6 rounded-md font-mono-tabular text-xs font-semibold flex items-center justify-center uppercase transition-colors ${
+                    selected
+                      ? 'bg-white/20 text-white border border-white/25'
+                      : 'bg-stone-100 text-stone-600 border border-stone-200 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]'
+                  }`}
+                >
+                  {letter}
+                </span>
+                <span>{option}</span>
               </span>
               {selected && <Check className="w-4 h-4 shrink-0" />}
             </button>
@@ -157,18 +167,18 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
       <div
         role="tablist"
         aria-label="Bagian kuesioner pelayanan"
-        className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-2 border-b border-stone-200"
+        className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-3 border-b border-stone-200"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 sm:p-1.5 bg-stone-100 rounded-xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 bg-stone-100 border border-stone-200/80 rounded-xl shadow-[inset_0_2px_4px_rgba(28,25,23,0.06)]">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'admin'}
             onClick={() => onChangeTab('admin')}
-            className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+            className={`min-h-[46px] px-3.5 sm:px-4 py-2.5 rounded-lg text-left transition-all duration-150 cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'admin'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-gradient-to-b from-white to-stone-50 text-stone-900 border border-stone-200/90 shadow-[0_3px_0_0_#d6d3d1,0_4px_10px_-2px_rgba(28,25,23,0.08)]'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-white/50 border border-transparent'
             }`}
           >
             <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate">
@@ -189,12 +199,12 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
             aria-selected={activeTab === 'kbm'}
             aria-disabled={!status.adminComplete}
             onClick={() => onChangeTab('kbm')}
-            className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+            className={`min-h-[46px] px-3.5 sm:px-4 py-2.5 rounded-lg text-left transition-all duration-150 cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'kbm'
-                ? 'bg-white text-stone-900 shadow-xs'
+                ? 'bg-gradient-to-b from-white to-stone-50 text-stone-900 border border-stone-200/90 shadow-[0_3px_0_0_#d6d3d1,0_4px_10px_-2px_rgba(28,25,23,0.08)]'
                 : !status.adminComplete
-                  ? 'text-stone-400'
-                  : 'text-stone-600 hover:text-stone-900'
+                  ? 'text-stone-400 border border-transparent'
+                  : 'text-stone-600 hover:text-stone-900 hover:bg-white/50 border border-transparent'
             }`}
           >
             <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate flex items-center gap-1.5">
@@ -294,7 +304,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   value={answers.admin_q6_saranKritik}
                   onChange={(e) => updateField('admin_q6_saranKritik', e.target.value)}
                   placeholder="Wajib diisi — tuliskan saran dan kritik ayah bunda secara konstruktif..."
-                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50/90 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 shadow-[inset_0_2px_4px_rgba(28,25,23,0.05)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] transition-all duration-150"
                 />
                 <p className="text-xs font-mono-tabular text-stone-500 mt-1.5 text-right">
                   {answers.admin_q6_saranKritik.length} / {SURVEY_LIMITS.MAX_SARAN_LENGTH}
@@ -315,7 +325,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   onChangeTab('kbm');
                   window.scrollTo({ top: 240, behavior: 'smooth' });
                 }}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-gradient-to-b from-[#1b6d3d] to-[#14532d] border border-[#0f3f22] rounded-xl shadow-[0_4px_0_0_#0b321b,0_8px_16px_-4px_rgba(20,83,45,0.32)] hover:-translate-y-0.5 hover:shadow-[0_5px_0_0_#0b321b,0_10px_20px_-4px_rgba(20,83,45,0.38)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#0b321b] disabled:opacity-45 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span className="sm:hidden">Lanjut ke Tab 2: Proses KBM</span>
                 <span className="hidden sm:inline">
@@ -401,7 +411,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                       ? 'Wajib diisi — tuliskan kelas putra/putri ayah bunda...'
                       : 'Aktif otomatis jika pertanyaan nomor 2 dijawab Tidak'
                   }
-                  className="w-full max-w-md px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full max-w-md min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50/90 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 shadow-[inset_0_2px_4px_rgba(28,25,23,0.05)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed transition-all duration-150"
                 />
               </div>
 
@@ -452,7 +462,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                       ? 'Wajib diisi — contoh: Matematika, Bahasa Inggris...'
                       : 'Aktif otomatis jika pertanyaan nomor 4 dijawab Ya'
                   }
-                  className="w-full px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50/90 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 shadow-[inset_0_2px_4px_rgba(28,25,23,0.05)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed transition-all duration-150"
                 />
               </div>
 
@@ -503,7 +513,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                       ? 'Wajib diisi — tuliskan nama guru atau mapel terkait...'
                       : 'Aktif otomatis jika pertanyaan nomor 6 dijawab Tidak'
                   }
-                  className="w-full px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full min-h-[44px] px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50/90 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 shadow-[inset_0_2px_4px_rgba(28,25,23,0.05)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:shadow-none disabled:cursor-not-allowed transition-all duration-150"
                 />
               </div>
 
@@ -528,7 +538,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   value={answers.kbm_q8_saranKritik}
                   onChange={(e) => updateField('kbm_q8_saranKritik', e.target.value)}
                   placeholder="Wajib diisi — tuliskan masukan ayah bunda demi peningkatan mutu pembelajaran..."
-                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50/90 border border-stone-300 rounded-xl text-stone-900 placeholder:text-stone-400 shadow-[inset_0_2px_4px_rgba(28,25,23,0.05)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] transition-all duration-150"
                 />
                 <p className="text-xs font-mono-tabular text-stone-500 mt-1.5 text-right">
                   {answers.kbm_q8_saranKritik.length} / {SURVEY_LIMITS.MAX_SARAN_LENGTH}
@@ -592,11 +602,11 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 Pengisian formulir langsung tersimpan ke database sekolah tanpa perlu login akun Google.
               </p>
 
-              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onChangeTab('admin')}
-                  className="min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors whitespace-nowrap text-center cursor-pointer"
+                  className="min-h-[46px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-stone-700 bg-gradient-to-b from-white to-stone-100 border border-stone-300 rounded-xl shadow-[0_3px_0_0_#d6d3d1,0_4px_10px_-3px_rgba(28,25,23,0.08)] hover:-translate-y-0.5 hover:border-stone-400 active:translate-y-[2px] active:shadow-[0_1px_0_0_#d6d3d1] transition-all duration-150 whitespace-nowrap text-center cursor-pointer"
                 >
                   Kembali ke Tab 1
                 </button>
@@ -608,7 +618,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                     alreadySubmitted ||
                     checkingSubmissionStatus
                   }
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-gradient-to-b from-[#1b6d3d] to-[#14532d] border border-[#0f3f22] rounded-xl shadow-[0_4px_0_0_#0b321b,0_8px_16px_-4px_rgba(20,83,45,0.32)] hover:-translate-y-0.5 hover:shadow-[0_5px_0_0_#0b321b,0_10px_20px_-4px_rgba(20,83,45,0.38)] active:translate-y-[3px] active:shadow-[0_1px_0_0_#0b321b] disabled:opacity-45 disabled:shadow-none disabled:translate-y-0 disabled:cursor-not-allowed transition-all duration-150 whitespace-nowrap cursor-pointer"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>
