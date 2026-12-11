@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Search, UserCheck } from 'lucide-react';
+import { AlertCircle, Check, Search, UserCheck } from 'lucide-react';
 import {
   SCHOOL_CLASSES,
   STUDENTS,
@@ -13,6 +13,8 @@ interface StudentSelectorCardProps {
   selectedStudent: StudentRecord | null;
   parentName: string;
   isEditing: boolean;
+  checkingSubmissionStatus: boolean;
+  alreadySubmitted: boolean;
   onSelectClass: (cls: SchoolClass) => void;
   onSelectStudent: (student: StudentRecord) => void;
   onChangeParentName: (value: string) => void;
@@ -23,6 +25,8 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
   selectedStudent,
   parentName,
   isEditing,
+  checkingSubmissionStatus,
+  alreadySubmitted,
   onSelectClass,
   onSelectStudent,
   onChangeParentName,
@@ -249,13 +253,37 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
               <input
                 id="parent-name-input"
                 type="text"
+                disabled={alreadySubmitted}
                 maxLength={SURVEY_LIMITS.MAX_PARENT_NAME}
                 value={parentName}
                 onChange={(e) => onChangeParentName(e.target.value)}
                 placeholder="Contoh: Bapak Ahmad / Ibu Siti (boleh dikosongkan)"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                className="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60"
               />
             </div>
+
+            {checkingSubmissionStatus && (
+              <p className="mt-3 text-xs text-stone-500">
+                Memeriksa status pengisian siswa di database...
+              </p>
+            )}
+
+            {!checkingSubmissionStatus && alreadySubmitted && (
+              <div
+                role="alert"
+                className="mt-4 p-4 rounded-lg bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-start gap-3"
+              >
+                <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold">
+                    Formulir untuk siswa ini sudah pernah diisi.
+                  </p>
+                  <p className="text-amber-900 mt-0.5 leading-relaxed">
+                    Wali Murid dari <strong>{selectedStudent.name}</strong> (Kelas {selectedStudent.className}) telah mengirimkan evaluasi sebelumnya. Setiap siswa hanya dapat mengisi formulir 1 kali.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

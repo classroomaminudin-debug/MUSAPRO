@@ -22,6 +22,7 @@ import {
   orderBy,
   limit,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -113,5 +114,6 @@ export {
   orderBy,
   limit,
   serverTimestamp,
+  writeBatch,
   type User,
 };

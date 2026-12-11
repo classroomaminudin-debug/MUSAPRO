@@ -22,6 +22,8 @@ interface SurveyTabsFormProps {
   onChangeAnswers: (updater: (prev: SurveyAnswers) => SurveyAnswers) => void;
   submitting: boolean;
   isEditing: boolean;
+  alreadySubmitted: boolean;
+  checkingSubmissionStatus: boolean;
   validationError: string | null;
   submitSuccess: { waliHeader: string; className: string } | null;
   onCancelEdit: () => void;
@@ -93,6 +95,8 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
   onChangeAnswers,
   submitting,
   isEditing,
+  alreadySubmitted,
+  checkingSubmissionStatus,
   validationError,
   submitSuccess,
   onCancelEdit,
@@ -511,16 +515,18 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  disabled={submitting || alreadySubmitted || checkingSubmissionStatus}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>
                     {submitting
                       ? 'Mengirim...'
-                      : isEditing
-                        ? 'Simpan Perubahan'
-                        : 'Kirim Formulir'}
+                      : alreadySubmitted
+                        ? 'Sudah Mengisi (Maks. 1 Kali)'
+                        : isEditing
+                          ? 'Simpan Perubahan'
+                          : 'Kirim Formulir'}
                   </span>
                 </button>
               </div>

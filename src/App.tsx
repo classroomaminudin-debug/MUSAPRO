@@ -2,12 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ADMIN_EMAIL,
   OperationType,
-  addDoc,
   auth,
   collection,
   db,
-  deleteDoc,
   doc,
+  getDoc,
   getDocs,
   googleProvider,
   handleFirestoreError,
@@ -18,6 +17,7 @@ import {
   serverTimestamp,
   signInWithPopup,
   signOut,
+  writeBatch,
   type User,
 } from './firebase';
 import { type SchoolClass, type StudentRecord } from './data/students';
@@ -95,6 +95,8 @@ function MainPortal() {
   const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(
     null
   );
+  const [checkingSubmissionStatus, setCheckingSubmissionStatus] = useState(false);
+  const [alreadySubmitted, setAlreadySubmitted] = useState(false);
   const [answers, setAnswers] = useState<SurveyAnswers>(INITIAL_SURVEY_ANSWERS);
 
   const [submitting, setSubmitting] = useState(false);
@@ -193,14 +195,17 @@ function MainPortal() {
   const handleSelectClass = (cls: SchoolClass) => {
     setSelectedClass(cls);
     setSelectedStudent(null);
+    setAlreadySubmitted(false);
+    setCheckingSubmissionStatus(false);
     setSubmitSuccess(null);
     setValidationError(null);
   };
 
-  const handleSelectStudent = (student: StudentRecord) => {
+  const handleSelectStudent = async (student: StudentRecord) => {
     setSelectedStudent(student);
     setSubmitSuccess(null);
     setValidationError(null);
+    setAlreadySubmitted(false);
     if (answers.kbm_q2_waliKelasWaAktif === 'Tidak') {
       setAnswers((prev) => ({
         ...prev,
@@ -208,11 +213,26 @@ function MainPortal() {
           prev.kbm_q3_kelasJikaTidakAktif || student.className,
       }));
     }
+
+    const docId = `student_${student.no}`;
+    const lockPath = `submitted_students/${docId}`;
+    setCheckingSubmissionStatus(true);
+    try {
+      const snap = await getDoc(doc(db, 'submitted_students', docId));
+      setAlreadySubmitted(snap.exists());
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, lockPath);
+    } finally {
+      setCheckingSubmissionStatus(false);
+    }
   };
 
   const validateForm = (): string | null => {
     if (!selectedStudent) {
       return 'Silakan pilih kelas dan nama siswa pada panel Identitas Wali Murid di atas terlebih dahulu.';
+    }
+    if (alreadySubmitted) {
+      return `Wali Murid dari ${selectedStudent.name} sudah pernah mengisi formulir ini sebelumnya. Setiap siswa hanya dapat mengisi 1 kali.`;
     }
     if (
       !answers.admin_q1_pelayananMemuaskan ||
@@ -269,14 +289,28 @@ function MainPortal() {
     }
 
     setSubmitting(true);
+    const docId = `student_${selectedStudent.no}`;
     const waliMuridHeader = `Wali Murid dari ${selectedStudent.name}`.slice(
       0,
       160
     );
 
-    const colPath = 'survey_responses';
     try {
-      await addDoc(collection(db, colPath), {
+      // Double-check lock document before atomic batch commit
+      const existingLock = await getDoc(doc(db, 'submitted_students', docId));
+      if (existingLock.exists()) {
+        setAlreadySubmitted(true);
+        setValidationError(
+          `Wali Murid dari ${selectedStudent.name} sudah pernah mengisi formulir ini sebelumnya. Setiap siswa hanya dapat mengisi 1 kali.`
+        );
+        return;
+      }
+
+      const batch = writeBatch(db);
+      const responseRef = doc(db, 'survey_responses', docId);
+      const lockRef = doc(db, 'submitted_students', docId);
+
+      batch.set(responseRef, {
         submitterUid: 'public_wali_murid',
         submitterEmail: '',
         studentNo: selectedStudent.no,
@@ -337,6 +371,14 @@ function MainPortal() {
         updatedAt: serverTimestamp(),
       });
 
+      batch.set(lockRef, {
+        studentNo: selectedStudent.no,
+        studentClass: selectedStudent.className,
+        createdAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+
       setSubmitSuccess({
         waliHeader: waliMuridHeader,
         className: selectedStudent.className,
@@ -344,17 +386,44 @@ function MainPortal() {
       setAnswers(INITIAL_SURVEY_ANSWERS);
       setSelectedStudent(null);
       setSelectedClass('');
+      setAlreadySubmitted(false);
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, colPath);
+      const code = (err as { code?: string })?.code ?? '';
+      const msg = err instanceof Error ? err.message : '';
+      if (
+        code === 'permission-denied' ||
+        code === 'already-exists' ||
+        msg.includes('Missing or insufficient permissions')
+      ) {
+        // Re-check lock in case another device submitted simultaneously
+        try {
+          const recheck = await getDoc(doc(db, 'submitted_students', docId));
+          if (recheck.exists()) {
+            setAlreadySubmitted(true);
+            setValidationError(
+              `Wali Murid dari ${selectedStudent.name} sudah pernah mengisi formulir ini sebelumnya. Setiap siswa hanya dapat mengisi 1 kali.`
+            );
+            return;
+          }
+        } catch {
+          // fall through to structured error handler
+        }
+      }
+      handleFirestoreError(err, OperationType.WRITE, `survey_responses/${docId}`);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDeleteRecord = async (id: string) => {
+  const handleDeleteRecord = async (id: string, studentNo: number) => {
     const docPath = `survey_responses/${id}`;
     try {
-      await deleteDoc(doc(db, 'survey_responses', id));
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'survey_responses', id));
+      if (studentNo >= 1 && studentNo <= 217) {
+        batch.delete(doc(db, 'submitted_students', `student_${studentNo}`));
+      }
+      await batch.commit();
       setAdminRecords((prev) => prev.filter((r) => r.id !== id));
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, docPath);
@@ -399,7 +468,7 @@ function MainPortal() {
               Evaluasi Pelayanan Sekolah &amp; Proses Belajar Mengajar
             </h1>
             <p className="text-xs sm:text-sm text-stone-200 mt-2 max-w-xl leading-relaxed">
-              Masukan ayah dan bunda menjadi dasar peningkatan mutu layanan tata usaha, keamanan lingkungan sekolah, serta kualitas pembelajaran di kelas.
+              Masukan ayah dan bunda menjadi dasar peningkatan mutu layanan tata usaha, keamanan lingkungan sekolah, serta kualitas pembelajaran di kelas. Setiap siswa hanya dapat mengisi 1 kali.
             </p>
           </div>
         </div>
@@ -414,6 +483,8 @@ function MainPortal() {
               selectedStudent={selectedStudent}
               parentName={answers.parentName}
               isEditing={false}
+              checkingSubmissionStatus={checkingSubmissionStatus}
+              alreadySubmitted={alreadySubmitted}
               onSelectClass={handleSelectClass}
               onSelectStudent={handleSelectStudent}
               onChangeParentName={(val) =>
@@ -429,6 +500,8 @@ function MainPortal() {
               onChangeAnswers={setAnswers}
               submitting={submitting}
               isEditing={false}
+              alreadySubmitted={alreadySubmitted}
+              checkingSubmissionStatus={checkingSubmissionStatus}
               validationError={validationError}
               submitSuccess={submitSuccess}
               onCancelEdit={() => {}}
@@ -464,7 +537,7 @@ function MainPortal() {
             SMP Muhammadiyah 1 Probolinggo · Formulir Evaluasi Pelayanan Wali Murid
           </p>
           <p>
-            Pengisian terbuka untuk seluruh wali murid · Tersimpan aman di Cloud Firestore
+            1 kali pengisian per siswa · Tersimpan aman di Cloud Firestore
           </p>
         </div>
       </footer>

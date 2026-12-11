@@ -25,7 +25,7 @@ interface AdminDashboardViewProps {
   onConnectFirestore: () => void;
   onDisconnectFirestore: () => void;
   onRefresh: () => void;
-  onDeleteRecord: (id: string) => Promise<void>;
+  onDeleteRecord: (id: string, studentNo: number) => Promise<void>;
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -139,10 +139,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     window.print();
   };
 
-  const handleConfirmDelete = async (id: string) => {
+  const handleConfirmDelete = async (id: string, studentNo: number) => {
     setDeletingId(id);
     try {
-      await onDeleteRecord(id);
+      await onDeleteRecord(id, studentNo);
       setConfirmDeleteId(null);
     } finally {
       setDeletingId(null);
@@ -369,7 +369,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                             <button
                               type="button"
                               disabled={deletingId === rec.id}
-                              onClick={() => handleConfirmDelete(rec.id)}
+                              onClick={() => handleConfirmDelete(rec.id, rec.studentNo)}
                               className="px-3 py-1 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer"
                             >
                               {deletingId === rec.id ? 'Menghapus...' : 'Konfirmasi Hapus'}

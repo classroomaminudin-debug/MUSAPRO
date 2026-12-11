@@ -9,6 +9,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidStudentKey(id) {
+      return id is string && id.matches('^student_([1-9]|[1-9][0-9]|1[0-9]{2}|20[0-9]|21[0-7])$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -145,14 +149,26 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidSubmittedStudentLock(data) {
+      return data.keys().hasAll(['studentNo', 'studentClass', 'createdAt']) &&
+        data.keys().hasOnly(['studentNo', 'studentClass', 'createdAt']) &&
+        data.studentNo is int &&
+        data.studentNo >= 1 &&
+        data.studentNo <= 217 &&
+        isValidClass(data.studentClass) &&
+        data.createdAt is timestamp;
+    }
+
     match /survey_responses/{responseId} {
       allow get: if isAdmin() && isValidId(responseId);
       allow list: if isAdmin();
 
-      allow create: if isValidId(responseId) &&
+      allow create: if isValidStudentKey(responseId) &&
         isValidSurveyResponse(incoming()) &&
+        responseId == 'student_' + string(incoming().studentNo) &&
         incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && (
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/submitted_students/$(responseId)) && (
           (incoming().submitterUid == 'public_wali_murid' && incoming().submitterEmail == '') ||
           (isVerified() && incoming().submitterUid == request.auth.uid && incoming().submitterEmail == request.auth.token.email)
         );
@@ -166,6 +182,20 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
 
       allow delete: if isAdmin() && isValidId(responseId);
+    }
+
+    match /submitted_students/{studentId} {
+      allow get: if isValidStudentKey(studentId);
+      allow list: if isAdmin();
+
+      allow create: if isValidStudentKey(studentId) &&
+        isValidSubmittedStudentLock(incoming()) &&
+        studentId == 'student_' + string(incoming().studentNo) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/survey_responses/$(studentId));
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidStudentKey(studentId);
     }
 
     match /admins/{uid} {

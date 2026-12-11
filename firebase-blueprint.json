@@ -164,6 +164,37 @@
         "updatedAt"
       ]
     },
+    "SubmittedStudentLock": {
+      "title": "SubmittedStudentLock",
+      "description": "Penanda atomik tanpa PII untuk memastikan setiap siswa hanya dapat diisi formulirnya satu kali.",
+      "type": "object",
+      "properties": {
+        "studentNo": {
+          "type": "integer",
+          "description": "Nomor urut siswa pada daftar referensi (1-217)."
+        },
+        "studentClass": {
+          "type": "string",
+          "description": "Kelas siswa sesuai referensi.",
+          "enum": [
+            "7 ABU BAKAR",
+            "7 ALI",
+            "7 SAAD",
+            "8 UMAR",
+            "8 UTSMAN",
+            "9 ABDURRAHMAN",
+            "9 BILAL",
+            "9 ZAID"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pengisian (server timestamp)."
+        }
+      },
+      "required": ["studentNo", "studentClass", "createdAt"]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Akun pengelola sekolah yang berhak membaca rekapitulasi survei wali murid.",
@@ -190,7 +221,11 @@
   "firestore": {
     "/survey_responses/{responseId}": {
       "schema": { "$ref": "#/entities/SurveyResponse" },
-      "description": "Dokumen hasil pengisian formulir pelayanan administrasi dan KBM wali murid."
+      "description": "Dokumen hasil pengisian formulir pelayanan administrasi dan KBM wali murid dengan ID deterministik student_{studentNo}."
+    },
+    "/submitted_students/{studentId}": {
+      "schema": { "$ref": "#/entities/SubmittedStudentLock" },
+      "description": "Status pengisian per siswa tanpa data pribadi untuk pengecekan satu kali isi."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
