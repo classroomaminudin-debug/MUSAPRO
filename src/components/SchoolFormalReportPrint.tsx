@@ -57,7 +57,7 @@ export const SchoolFormalReportPrint: React.FC<
     <div
       className={`${
         isPreviewMode
-          ? 'block bg-white border border-stone-300 rounded-xl p-6 sm:p-10 shadow-xs'
+          ? 'block bg-white border border-stone-300 rounded-xl p-4 sm:p-8 lg:p-10 shadow-xs overflow-x-auto'
           : 'hidden print:block'
       } text-stone-950 font-sans`}
     >

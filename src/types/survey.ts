@@ -76,3 +76,81 @@ export const INITIAL_SURVEY_ANSWERS: SurveyAnswers = {
 export function sanitizeField(value: string, maxLength: number): string {
   return value.trim().slice(0, maxLength);
 }
+
+export interface SurveyCompletionStatus {
+  adminAnsweredCount: number;
+  adminTotalRequired: number;
+  adminComplete: boolean;
+  kbmAnsweredCount: number;
+  kbmTotalRequired: number;
+  kbmComplete: boolean;
+  hasStudent: boolean;
+  isComplete: boolean;
+  missingSummary: string[];
+}
+
+export function getSurveyCompletionStatus(
+  answers: SurveyAnswers,
+  hasStudent: boolean
+): SurveyCompletionStatus {
+  const adminChecks = [
+    Boolean(answers.admin_q1_pelayananMemuaskan),
+    Boolean(answers.admin_q2_informasiJelas),
+    Boolean(answers.admin_q3_administrasiMemuaskan),
+    Boolean(answers.admin_q4_keamananBaik),
+    Boolean(answers.admin_q5_stafRamah),
+    answers.admin_q6_saranKritik.trim().length > 0,
+  ];
+  const adminAnsweredCount = adminChecks.filter(Boolean).length;
+  const adminTotalRequired = adminChecks.length;
+  const adminComplete = adminAnsweredCount === adminTotalRequired;
+
+  const kbmChecks: boolean[] = [
+    Boolean(answers.kbm_q1_puasPbm),
+    Boolean(answers.kbm_q2_waliKelasWaAktif),
+    Boolean(answers.kbm_q4_seringJamKosong),
+    Boolean(answers.kbm_q6_guruJelasMateri),
+    answers.kbm_q8_saranKritik.trim().length > 0,
+  ];
+  if (answers.kbm_q2_waliKelasWaAktif === 'Tidak') {
+    kbmChecks.push(answers.kbm_q3_kelasJikaTidakAktif.trim().length > 0);
+  }
+  if (answers.kbm_q4_seringJamKosong === 'Ya') {
+    kbmChecks.push(answers.kbm_q5_mapelSeringKosong.trim().length > 0);
+  }
+  if (answers.kbm_q6_guruJelasMateri === 'Tidak') {
+    kbmChecks.push(answers.kbm_q7_namaGuruKurangJelas.trim().length > 0);
+  }
+
+  const kbmAnsweredCount = kbmChecks.filter(Boolean).length;
+  const kbmTotalRequired = kbmChecks.length;
+  const kbmComplete = kbmAnsweredCount === kbmTotalRequired;
+
+  const missingSummary: string[] = [];
+  if (!hasStudent) {
+    missingSummary.push('Identitas Kelas & Siswa');
+  }
+  if (!adminComplete) {
+    missingSummary.push(
+      `Tab 1 Pelayanan Administrasi (${adminAnsweredCount}/${adminTotalRequired})`
+    );
+  }
+  if (!kbmComplete) {
+    missingSummary.push(
+      `Tab 2 Proses KBM (${kbmAnsweredCount}/${kbmTotalRequired})`
+    );
+  }
+
+  return {
+    adminAnsweredCount,
+    adminTotalRequired,
+    adminComplete,
+    kbmAnsweredCount,
+    kbmTotalRequired,
+    kbmComplete,
+    hasStudent,
+    isComplete: hasStudent && adminComplete && kbmComplete,
+    missingSummary,
+  };
+}
+

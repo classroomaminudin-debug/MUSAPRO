@@ -146,8 +146,8 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   };
 
   return (
-    <section className="max-w-lg mx-auto bg-white border border-stone-200 rounded-xl p-6 sm:p-8">
-      <div className="flex items-start gap-3 pb-5 border-b border-stone-200">
+    <section className="max-w-lg mx-auto bg-white border border-stone-200 rounded-xl p-5 sm:p-8">
+      <div className="flex items-start gap-3 pb-4 sm:pb-5 border-b border-stone-200">
         <div className="w-10 h-10 rounded-lg bg-[#14532d]/10 text-[#14532d] flex items-center justify-center shrink-0">
           {mode === 'unclaimed' ? (
             <KeyRound className="w-5 h-5" />
@@ -156,10 +156,10 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
           )}
         </div>
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
             Akses Terbatas Pengelola Sekolah
           </p>
-          <h2 className="font-display text-2xl font-semibold text-stone-900 mt-0.5">
+          <h2 className="font-display text-lg sm:text-2xl font-semibold text-stone-900 mt-0.5">
             {mode === 'unclaimed'
               ? 'Aktivasi Sandi Admin Pertama Kali'
               : 'Login Panel Admin Sekolah'}
@@ -233,18 +233,18 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             </div>
           )}
 
-          <div className="pt-2 flex items-center justify-end gap-3">
+          <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors text-center cursor-pointer"
             >
               Kembali
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{submitting ? 'Menyimpan...' : 'Aktifkan & Masuk'}</span>
@@ -295,18 +295,18 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
             </div>
           )}
 
-          <div className="pt-2 flex items-center justify-end gap-3">
+          <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors text-center cursor-pointer"
             >
               Kembali ke Formulir
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
             >
               <Lock className="w-4 h-4" />
               <span>{submitting ? 'Memverifikasi...' : 'Masuk Panel Admin'}</span>

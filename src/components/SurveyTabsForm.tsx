@@ -9,6 +9,7 @@ import {
 import type { StudentRecord } from '../data/students';
 import {
   SURVEY_LIMITS,
+  getSurveyCompletionStatus,
   type SurveyAnswers,
   type YesNoAnswer,
 } from '../types/survey';
@@ -46,15 +47,20 @@ const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
   name,
 }) => {
   return (
-    <div className="py-5 first:pt-0 last:pb-0">
+    <div className="py-4 sm:py-5 first:pt-0 last:pb-0">
       <p className="text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-3 max-w-prose">
-        <span className="font-mono-tabular text-stone-500 mr-2">{number}.</span>
-        {question}
+        <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+          {number}.
+        </span>
+        {question}{' '}
+        <span className="text-red-600" aria-hidden="true">
+          *
+        </span>
       </p>
       <div
         role="radiogroup"
         aria-label={question}
-        className="grid grid-cols-2 gap-3 max-w-md"
+        className="grid grid-cols-2 gap-2.5 sm:gap-3 max-w-md"
       >
         {(['Ya', 'Tidak'] as const).map((option, idx) => {
           const selected = value === option;
@@ -67,7 +73,7 @@ const YesNoQuestion: React.FC<YesNoQuestionProps> = ({
               aria-checked={selected}
               name={name}
               onClick={() => onChange(option)}
-              className={`min-h-[44px] px-4 py-2.5 rounded-lg border text-sm font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 rounded-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                 selected
                   ? option === 'Ya'
                     ? 'bg-[#14532d] text-white border-[#14532d]'
@@ -102,20 +108,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
   onCancelEdit,
   onSubmit,
 }) => {
-  const adminAnsweredCount = [
-    answers.admin_q1_pelayananMemuaskan,
-    answers.admin_q2_informasiJelas,
-    answers.admin_q3_administrasiMemuaskan,
-    answers.admin_q4_keamananBaik,
-    answers.admin_q5_stafRamah,
-  ].filter(Boolean).length;
-
-  const kbmAnsweredCount = [
-    answers.kbm_q1_puasPbm,
-    answers.kbm_q2_waliKelasWaAktif,
-    answers.kbm_q4_seringJamKosong,
-    answers.kbm_q6_guruJelasMateri,
-  ].filter(Boolean).length;
+  const status = getSurveyCompletionStatus(answers, Boolean(selectedStudent));
 
   const updateField = <K extends keyof SurveyAnswers>(
     key: K,
@@ -130,8 +123,8 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
       className="bg-white border border-stone-200 rounded-xl overflow-hidden"
     >
       {/* Active Student Context Bar */}
-      <div className="px-6 sm:px-8 py-4 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div className="text-sm text-stone-800 font-medium">
+      <div className="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 bg-stone-50 border-b border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div className="text-xs sm:text-sm text-stone-800 font-medium leading-relaxed">
           {selectedStudent ? (
             <span>
               Wali Murid dari{' '}
@@ -163,25 +156,29 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
       <div
         role="tablist"
         aria-label="Bagian kuesioner pelayanan"
-        className="px-6 sm:px-8 pt-6 pb-2 border-b border-stone-200"
+        className="px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-2 border-b border-stone-200"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 bg-stone-100 rounded-xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1 sm:p-1.5 bg-stone-100 rounded-xl">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'admin'}
             onClick={() => onChangeTab('admin')}
-            className={`px-4 py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+            className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'admin'
                 ? 'bg-white text-stone-900 shadow-xs'
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <span className="text-sm font-semibold whitespace-nowrap truncate">
+            <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate">
               1. Pelayanan Administrasi
             </span>
-            <span className="text-xs font-mono-tabular text-stone-500 shrink-0">
-              {adminAnsweredCount}/5
+            <span
+              className={`text-xs font-mono-tabular shrink-0 ${
+                status.adminComplete ? 'text-[#14532d] font-semibold' : 'text-stone-500'
+              }`}
+            >
+              {status.adminAnsweredCount}/{status.adminTotalRequired}
             </span>
           </button>
 
@@ -190,33 +187,42 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
             role="tab"
             aria-selected={activeTab === 'kbm'}
             onClick={() => onChangeTab('kbm')}
-            className={`px-4 py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
+            className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'kbm'
                 ? 'bg-white text-stone-900 shadow-xs'
                 : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <span className="text-sm font-semibold whitespace-nowrap truncate">
+            <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate">
               2. Proses Belajar Mengajar
             </span>
-            <span className="text-xs font-mono-tabular text-stone-500 shrink-0">
-              {kbmAnsweredCount}/4
+            <span
+              className={`text-xs font-mono-tabular shrink-0 ${
+                status.kbmComplete ? 'text-[#14532d] font-semibold' : 'text-stone-500'
+              }`}
+            >
+              {status.kbmAnsweredCount}/{status.kbmTotalRequired}
             </span>
           </button>
         </div>
       </div>
 
       {/* Tab Content */}
-      <div className="p-6 sm:p-8">
+      <div className="p-4 sm:p-6 lg:p-8">
         {activeTab === 'admin' ? (
           <div role="tabpanel" aria-label="Pelayanan Administrasi SMP Muhammadiyah 1">
-            <div className="pb-5 mb-2 border-b border-stone-200">
-              <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
-                Bagian 01
+            <div className="pb-4 sm:pb-5 mb-2 border-b border-stone-200 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1.5">
+              <div>
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
+                  Bagian 01
+                </p>
+                <h3 className="font-display text-lg sm:text-2xl font-semibold text-stone-900 mt-0.5 sm:mt-1">
+                  Pelayanan Administrasi SMP Muhammadiyah 1
+                </h3>
+              </div>
+              <p className="text-xs text-stone-500">
+                Semua pertanyaan bertanda <span className="text-red-600">*</span> wajib diisi
               </p>
-              <h3 className="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-1">
-                Pelayanan Administrasi SMP Muhammadiyah 1
-              </h3>
             </div>
 
             <div className="divide-y divide-stone-200">
@@ -260,22 +266,28 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 onChange={(val) => updateField('admin_q5_stafRamah', val)}
               />
 
-              <div className="pt-5">
+              <div className="pt-4 sm:pt-5">
                 <label
                   htmlFor="admin-q6"
-                  className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-3 max-w-prose"
+                  className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-2.5 sm:mb-3 max-w-prose"
                 >
-                  <span className="font-mono-tabular text-stone-500 mr-2">6.</span>
-                  Berikan saran dan kritik terkait dengan pengamanan serta pelayanan administrasi serta informasi SMP Muhammadiyah 1
+                  <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+                    6.
+                  </span>
+                  Berikan saran dan kritik terkait dengan pengamanan serta pelayanan administrasi serta informasi SMP Muhammadiyah 1{' '}
+                  <span className="text-red-600" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   id="admin-q6"
                   rows={4}
+                  required
                   maxLength={SURVEY_LIMITS.MAX_SARAN_LENGTH}
                   value={answers.admin_q6_saranKritik}
                   onChange={(e) => updateField('admin_q6_saranKritik', e.target.value)}
-                  placeholder="Tuliskan saran dan kritik ayah bunda secara konstruktif..."
-                  className="w-full px-4 py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                  placeholder="Wajib diisi — tuliskan saran dan kritik ayah bunda secara konstruktif..."
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
                 />
                 <p className="text-xs font-mono-tabular text-stone-500 mt-1.5 text-right">
                   {answers.admin_q6_saranKritik.length} / {SURVEY_LIMITS.MAX_SARAN_LENGTH}
@@ -283,29 +295,37 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
               </div>
             </div>
 
-            <div className="mt-8 pt-6 border-t border-stone-200 flex items-center justify-end">
+            <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-stone-200 flex items-center justify-end">
               <button
                 type="button"
                 onClick={() => {
                   onChangeTab('kbm');
-                  window.scrollTo({ top: 300, behavior: 'smooth' });
+                  window.scrollTo({ top: 240, behavior: 'smooth' });
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
               >
-                <span>Lanjut ke Tab 2: Proses Belajar Mengajar</span>
+                <span className="sm:hidden">Lanjut ke Tab 2: Proses KBM</span>
+                <span className="hidden sm:inline">
+                  Lanjut ke Tab 2: Proses Belajar Mengajar
+                </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
             </div>
           </div>
         ) : (
           <div role="tabpanel" aria-label="Proses Belajar Mengajar SMP Muhammadiyah 1">
-            <div className="pb-5 mb-2 border-b border-stone-200">
-              <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
-                Bagian 02
+            <div className="pb-4 sm:pb-5 mb-2 border-b border-stone-200 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1.5">
+              <div>
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
+                  Bagian 02
+                </p>
+                <h3 className="font-display text-lg sm:text-2xl font-semibold text-stone-900 mt-0.5 sm:mt-1">
+                  Proses Belajar Mengajar SMP Muhammadiyah 1
+                </h3>
+              </div>
+              <p className="text-xs text-stone-500">
+                Semua pertanyaan bertanda <span className="text-red-600">*</span> wajib diisi
               </p>
-              <h3 className="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-1">
-                Proses Belajar Mengajar SMP Muhammadiyah 1
-              </h3>
             </div>
 
             <div className="divide-y divide-stone-200">
@@ -317,7 +337,7 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 onChange={(val) => updateField('kbm_q1_puasPbm', val)}
               />
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <YesNoQuestion
                   number={2}
                   name="kbm_q2"
@@ -338,17 +358,25 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 />
               </div>
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <label
                   htmlFor="kbm-q3"
                   className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-2 max-w-prose"
                 >
-                  <span className="font-mono-tabular text-stone-500 mr-2">3.</span>
+                  <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+                    3.
+                  </span>
                   Kalau tidak, putra-putri ayah bunda di kelas berapa?
+                  {answers.kbm_q2_waliKelasWaAktif === 'Tidak' && (
+                    <span className="text-red-600 ml-1" aria-hidden="true">
+                      *
+                    </span>
+                  )}
                 </label>
                 <input
                   id="kbm-q3"
                   type="text"
+                  required={answers.kbm_q2_waliKelasWaAktif === 'Tidak'}
                   maxLength={SURVEY_LIMITS.MAX_KELAS_TEXT}
                   disabled={answers.kbm_q2_waliKelasWaAktif !== 'Tidak'}
                   value={answers.kbm_q3_kelasJikaTidakAktif}
@@ -357,14 +385,14 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   }
                   placeholder={
                     answers.kbm_q2_waliKelasWaAktif === 'Tidak'
-                      ? 'Tuliskan kelas putra/putri ayah bunda...'
+                      ? 'Wajib diisi — tuliskan kelas putra/putri ayah bunda...'
                       : 'Aktif otomatis jika pertanyaan nomor 2 dijawab Tidak'
                   }
-                  className="w-full max-w-md px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full max-w-md px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
                 />
               </div>
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <YesNoQuestion
                   number={4}
                   name="kbm_q4"
@@ -381,17 +409,25 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 />
               </div>
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <label
                   htmlFor="kbm-q5"
                   className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-2 max-w-prose"
                 >
-                  <span className="font-mono-tabular text-stone-500 mr-2">5.</span>
+                  <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+                    5.
+                  </span>
                   Kalau ya, sebutkan mata pelajaran yang sering kosong
+                  {answers.kbm_q4_seringJamKosong === 'Ya' && (
+                    <span className="text-red-600 ml-1" aria-hidden="true">
+                      *
+                    </span>
+                  )}
                 </label>
                 <input
                   id="kbm-q5"
                   type="text"
+                  required={answers.kbm_q4_seringJamKosong === 'Ya'}
                   maxLength={SURVEY_LIMITS.MAX_SHORT_TEXT}
                   disabled={answers.kbm_q4_seringJamKosong !== 'Ya'}
                   value={answers.kbm_q5_mapelSeringKosong}
@@ -400,14 +436,14 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   }
                   placeholder={
                     answers.kbm_q4_seringJamKosong === 'Ya'
-                      ? 'Contoh: Matematika, Bahasa Inggris...'
+                      ? 'Wajib diisi — contoh: Matematika, Bahasa Inggris...'
                       : 'Aktif otomatis jika pertanyaan nomor 4 dijawab Ya'
                   }
-                  className="w-full px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
                 />
               </div>
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <YesNoQuestion
                   number={6}
                   name="kbm_q6"
@@ -424,17 +460,25 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                 />
               </div>
 
-              <div className="py-5">
+              <div className="py-4 sm:py-5">
                 <label
                   htmlFor="kbm-q7"
                   className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-2 max-w-prose"
                 >
-                  <span className="font-mono-tabular text-stone-500 mr-2">7.</span>
+                  <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+                    7.
+                  </span>
                   Kalau tidak, sebutkan nama guru tersebut
+                  {answers.kbm_q6_guruJelasMateri === 'Tidak' && (
+                    <span className="text-red-600 ml-1" aria-hidden="true">
+                      *
+                    </span>
+                  )}
                 </label>
                 <input
                   id="kbm-q7"
                   type="text"
+                  required={answers.kbm_q6_guruJelasMateri === 'Tidak'}
                   maxLength={SURVEY_LIMITS.MAX_SHORT_TEXT}
                   disabled={answers.kbm_q6_guruJelasMateri !== 'Tidak'}
                   value={answers.kbm_q7_namaGuruKurangJelas}
@@ -443,80 +487,115 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
                   }
                   placeholder={
                     answers.kbm_q6_guruJelasMateri === 'Tidak'
-                      ? 'Tuliskan nama guru atau mata pelajaran terkait...'
+                      ? 'Wajib diisi — tuliskan nama guru atau mapel terkait...'
                       : 'Aktif otomatis jika pertanyaan nomor 6 dijawab Tidak'
                   }
-                  className="w-full px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
+                  className="w-full px-3.5 sm:px-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55 disabled:cursor-not-allowed"
                 />
               </div>
 
-              <div className="pt-5">
+              <div className="pt-4 sm:pt-5">
                 <label
                   htmlFor="kbm-q8"
-                  className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-3 max-w-prose"
+                  className="block text-sm sm:text-base font-medium text-stone-900 leading-relaxed mb-2.5 sm:mb-3 max-w-prose"
                 >
-                  <span className="font-mono-tabular text-stone-500 mr-2">8.</span>
-                  Berikan saran dan kritik tentang proses pembelajaran di sekolah
+                  <span className="font-mono-tabular text-stone-500 mr-1.5 sm:mr-2">
+                    8.
+                  </span>
+                  Berikan saran dan kritik tentang proses pembelajaran di sekolah{' '}
+                  <span className="text-red-600" aria-hidden="true">
+                    *
+                  </span>
                 </label>
                 <textarea
                   id="kbm-q8"
                   rows={4}
+                  required
                   maxLength={SURVEY_LIMITS.MAX_SARAN_LENGTH}
                   value={answers.kbm_q8_saranKritik}
                   onChange={(e) => updateField('kbm_q8_saranKritik', e.target.value)}
-                  placeholder="Tuliskan masukan ayah bunda demi peningkatan mutu pembelajaran..."
-                  className="w-full px-4 py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                  placeholder="Wajib diisi — tuliskan masukan ayah bunda demi peningkatan mutu pembelajaran..."
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
                 />
                 <p className="text-xs font-mono-tabular text-stone-500 mt-1.5 text-right">
                   {answers.kbm_q8_saranKritik.length} / {SURVEY_LIMITS.MAX_SARAN_LENGTH}
                 </p>
               </div>
             </div>
+          </div>
+        )}
 
-            {validationError && (
-              <div
-                role="alert"
-                className="mt-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800 flex items-start gap-3"
-              >
-                <AlertCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-                <span>{validationError}</span>
-              </div>
-            )}
+        {/* Shared Validation Error & Submission Status Banner (always visible on both tabs) */}
+        {validationError && (
+          <div
+            role="alert"
+            className="mt-6 p-3.5 sm:p-4 rounded-lg bg-red-50 border border-red-200 text-xs sm:text-sm text-red-800 flex items-start gap-2.5 sm:gap-3"
+          >
+            <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-700 shrink-0 mt-0.5" />
+            <span>{validationError}</span>
+          </div>
+        )}
 
-            {submitSuccess && (
-              <div
-                role="status"
-                className="mt-6 p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-start gap-3"
-              >
-                <CheckCircle2 className="w-5 h-5 text-[#14532d] shrink-0 mt-0.5" />
+        {submitSuccess && (
+          <div
+            role="status"
+            className="mt-6 p-3.5 sm:p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 flex items-start gap-2.5 sm:gap-3"
+          >
+            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-[#14532d] shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">
+                Tanggapan berhasil dikirim ke database sekolah.
+              </p>
+              <p className="text-emerald-800 mt-0.5">
+                Terima kasih kepada {submitSuccess.waliHeader} (Kelas {submitSuccess.className}) atas partisipasinya.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Completeness Summary & Submit Controls on Tab 2 */}
+        {activeTab === 'kbm' && (
+          <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-stone-200 space-y-4">
+            {!alreadySubmitted && !status.isComplete && (
+              <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">
-                    Tanggapan berhasil dikirim ke database sekolah.
+                    Formulir belum lengkap — belum dapat dikirim.
                   </p>
-                  <p className="text-emerald-800 mt-0.5">
-                    Terima kasih kepada {submitSuccess.waliHeader} (Kelas {submitSuccess.className}) atas partisipasinya.
+                  <p className="text-amber-900 mt-0.5">
+                    Mohon lengkapi bagian berikut:{' '}
+                    <span className="font-medium">
+                      {status.missingSummary.join(' · ')}
+                    </span>
+                    .
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="mt-8 pt-6 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <p className="text-xs text-stone-500">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+              <p className="text-xs text-stone-500 leading-relaxed">
                 Pengisian formulir langsung tersimpan ke database sekolah tanpa perlu login akun Google.
               </p>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => onChangeTab('admin')}
-                  className="px-4 py-2.5 text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  className="min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors whitespace-nowrap text-center cursor-pointer"
                 >
                   Kembali ke Tab 1
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting || alreadySubmitted || checkingSubmissionStatus}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  disabled={
+                    !status.isComplete ||
+                    submitting ||
+                    alreadySubmitted ||
+                    checkingSubmissionStatus
+                  }
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Send className="w-4 h-4 shrink-0" />
                   <span>

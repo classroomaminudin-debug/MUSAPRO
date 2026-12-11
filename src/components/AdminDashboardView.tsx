@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  CheckCircle2,
   Database,
   Download,
   Eye,
@@ -8,11 +9,11 @@ import {
   LogIn,
   Printer,
   RefreshCw,
+  RotateCcw,
   Search,
-  Trash2,
 } from 'lucide-react';
 import { ADMIN_EMAIL, type User } from '../firebase';
-import { SCHOOL_CLASSES, type SchoolClass } from '../data/students';
+import { SCHOOL_CLASSES, STUDENTS, type SchoolClass } from '../data/students';
 import type { SurveyResponseRecord } from '../types/survey';
 import { ServiceCharts } from './ServiceCharts';
 import { SchoolFormalReportPrint } from './SchoolFormalReportPrint';
@@ -25,7 +26,7 @@ interface AdminDashboardViewProps {
   onConnectFirestore: () => void;
   onDisconnectFirestore: () => void;
   onRefresh: () => void;
-  onDeleteRecord: (id: string, studentNo: number) => Promise<void>;
+  onResetStudent: (studentNo: number, recordId?: string) => Promise<void>;
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -44,18 +45,31 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onConnectFirestore,
   onDisconnectFirestore,
   onRefresh,
-  onDeleteRecord,
+  onResetStudent,
 }) => {
   const [classFilter, setClassFilter] = useState<SchoolClass | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewPdfMode, setPreviewPdfMode] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmResetKey, setConfirmResetKey] = useState<string | null>(null);
+  const [resettingKey, setResettingKey] = useState<string | null>(null);
+  const [resetClass, setResetClass] = useState<SchoolClass | ''>('');
+  const [resetStudentNo, setResetStudentNo] = useState<number | ''>('');
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
 
   const isCorrectAdminEmail =
     Boolean(firebaseUser) &&
     firebaseUser?.email === ADMIN_EMAIL &&
     Boolean(firebaseUser?.emailVerified);
+
+  const submittedStudentNos = useMemo(
+    () => new Set(records.map((r) => r.studentNo)),
+    [records]
+  );
+
+  const resetClassStudents = useMemo(() => {
+    if (!resetClass) return [];
+    return STUDENTS.filter((s) => s.className === resetClass);
+  }, [resetClass]);
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -139,13 +153,26 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     window.print();
   };
 
-  const handleConfirmDelete = async (id: string, studentNo: number) => {
-    setDeletingId(id);
+  const handleConfirmReset = async (
+    studentNo: number,
+    studentName: string,
+    studentClass: string,
+    recordId?: string
+  ) => {
+    const key = recordId ?? `quick_${studentNo}`;
+    setResettingKey(key);
+    setResetNotice(null);
     try {
-      await onDeleteRecord(id, studentNo);
-      setConfirmDeleteId(null);
+      await onResetStudent(studentNo, recordId);
+      setConfirmResetKey(null);
+      if (resetStudentNo === studentNo) {
+        setResetStudentNo('');
+      }
+      setResetNotice(
+        `Pengisian untuk Wali Murid dari ${studentName} (Kelas ${studentClass}) telah direset dan data tersimpan dihapus otomatis dari database. Wali murid dapat mengisi formulir ulang.`
+      );
     } finally {
-      setDeletingId(null);
+      setResettingKey(null);
     }
   };
 
@@ -222,13 +249,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {isCorrectAdminEmail && (
         <>
           {/* Header & Export Actions */}
-          <section className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 print:hidden">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-stone-200">
+          <section className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6 lg:p-8 print:hidden">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 sm:pb-6 border-b border-stone-200">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500 break-all">
                   Panel Pimpinan &amp; Tata Usaha · {ADMIN_EMAIL}
                 </p>
-                <h2 className="font-display text-2xl font-semibold text-stone-900 mt-1">
+                <h2 className="font-display text-lg sm:text-2xl font-semibold text-stone-900 mt-1">
                   Rekapitulasi &amp; Grafik Pelayanan Sekolah
                 </h2>
                 <p className="text-xs text-stone-500 mt-1 tabular-nums">
@@ -236,31 +263,31 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
                 <button
                   type="button"
                   onClick={onRefresh}
                   disabled={loading}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? 'animate-spin' : ''}`} />
                   <span>Muat Ulang</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPreviewPdfMode((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-stone-800 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 text-xs font-medium text-stone-800 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors cursor-pointer"
                 >
                   {previewPdfMode ? (
                     <>
-                      <EyeOff className="w-3.5 h-3.5" />
-                      <span>Tutup Pratinjau PDF</span>
+                      <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                      <span>Tutup Pratinjau</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Pratinjau Format Surat PDF</span>
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
+                      <span>Pratinjau PDF</span>
                     </>
                   )}
                 </button>
@@ -268,19 +295,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={handlePrintPdf}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-lg transition-colors cursor-pointer"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Cetak / Simpan PDF</span>
+                  <Printer className="w-3.5 h-3.5 shrink-0" />
+                  <span>Cetak / PDF</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleDownloadCsv}
                   disabled={filteredRecords.length === 0}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 text-xs font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>Unduh CSV</span>
                 </button>
               </div>
@@ -334,10 +361,149 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             isPreviewMode={previewPdfMode}
           />
 
+          {/* Reset Pengisian Wali Murid Panel */}
+          {!previewPdfMode && (
+            <section className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6 lg:p-8 print:hidden">
+              <div className="pb-4 border-b border-stone-200">
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
+                  Kelola Pengisian Ulang
+                </p>
+                <h3 className="font-display text-lg sm:text-xl font-semibold text-stone-900 mt-0.5">
+                  Reset Pengisian Wali Murid Tertentu
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-600 mt-1 leading-relaxed">
+                  Pilih kelas dan nama siswa apabila wali murid yang bersangkutan ingin mengisi ulang. Data isian sebelumnya akan terhapus otomatis dari database Firestore.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 items-end">
+                <div>
+                  <label
+                    htmlFor="reset-class-select"
+                    className="block text-xs font-medium text-stone-700 mb-1.5"
+                  >
+                    1. Pilih Kelas
+                  </label>
+                  <select
+                    id="reset-class-select"
+                    value={resetClass}
+                    onChange={(e) => {
+                      setResetClass(e.target.value as SchoolClass | '');
+                      setResetStudentNo('');
+                      setConfirmResetKey(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d]"
+                  >
+                    <option value="">-- Pilih Kelas --</option>
+                    {SCHOOL_CLASSES.map((cls) => (
+                      <option key={cls} value={cls}>
+                        {cls}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reset-student-select"
+                    className="block text-xs font-medium text-stone-700 mb-1.5"
+                  >
+                    2. Pilih Nama Siswa
+                  </label>
+                  <select
+                    id="reset-student-select"
+                    disabled={!resetClass}
+                    value={resetStudentNo === '' ? '' : String(resetStudentNo)}
+                    onChange={(e) => {
+                      setResetStudentNo(e.target.value ? Number(e.target.value) : '');
+                      setConfirmResetKey(null);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-55"
+                  >
+                    <option value="">-- Pilih Siswa --</option>
+                    {resetClassStudents.map((s) => {
+                      const hasFilled = submittedStudentNos.has(s.no);
+                      return (
+                        <option key={s.no} value={s.no}>
+                          {String(s.no).padStart(3, '0')} · {s.name}{' '}
+                          {hasFilled ? '(Sudah Mengisi)' : '(Belum Mengisi)'}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div>
+                  {(() => {
+                    const selectedResetStudent =
+                      resetStudentNo !== ''
+                        ? STUDENTS.find((s) => s.no === resetStudentNo)
+                        : null;
+                    const quickKey = selectedResetStudent
+                      ? `quick_${selectedResetStudent.no}`
+                      : null;
+
+                    if (selectedResetStudent && quickKey && confirmResetKey === quickKey) {
+                      return (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={resettingKey === quickKey}
+                            onClick={() =>
+                              handleConfirmReset(
+                                selectedResetStudent.no,
+                                selectedResetStudent.name,
+                                selectedResetStudent.className
+                              )
+                            }
+                            className="flex-1 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            {resettingKey === quickKey
+                              ? 'Mereset...'
+                              : 'Konfirmasi Reset & Hapus'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmResetKey(null)}
+                            className="px-3 py-2.5 text-xs font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        disabled={!selectedResetStudent}
+                        onClick={() => quickKey && setConfirmResetKey(quickKey)}
+                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 disabled:opacity-45 disabled:cursor-not-allowed rounded-lg transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-4 h-4 shrink-0" />
+                        <span>Reset Ulang Siswa</span>
+                      </button>
+                    );
+                  })()}
+                </div>
+              </div>
+
+              {resetNotice && (
+                <div
+                  role="status"
+                  className="mt-4 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-900 flex items-start gap-2.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#14532d] shrink-0 mt-0.5" />
+                  <span>{resetNotice}</span>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Individual Parent Responses List */}
           {!previewPdfMode && (
-            <section className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 print:hidden">
-              <h3 className="font-display text-xl font-semibold text-stone-900 pb-4 border-b border-stone-200">
+            <section className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6 lg:p-8 print:hidden">
+              <h3 className="font-display text-lg sm:text-xl font-semibold text-stone-900 pb-4 border-b border-stone-200">
                 Rincian Tanggapan &amp; Masukan Wali Murid
               </h3>
 
@@ -364,19 +530,28 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           </p>
                         </div>
 
-                        {confirmDeleteId === rec.id ? (
+                        {confirmResetKey === rec.id ? (
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              disabled={deletingId === rec.id}
-                              onClick={() => handleConfirmDelete(rec.id, rec.studentNo)}
-                              className="px-3 py-1 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer"
+                              disabled={resettingKey === rec.id}
+                              onClick={() =>
+                                handleConfirmReset(
+                                  rec.studentNo,
+                                  rec.studentName,
+                                  rec.studentClass,
+                                  rec.id
+                                )
+                              }
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded-md cursor-pointer"
                             >
-                              {deletingId === rec.id ? 'Menghapus...' : 'Konfirmasi Hapus'}
+                              {resettingKey === rec.id
+                                ? 'Mereset...'
+                                : 'Konfirmasi Reset & Hapus'}
                             </button>
                             <button
                               type="button"
-                              onClick={() => setConfirmDeleteId(null)}
+                              onClick={() => setConfirmResetKey(null)}
                               className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 cursor-pointer"
                             >
                               Batal
@@ -385,11 +560,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(rec.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors cursor-pointer"
+                            onClick={() => setConfirmResetKey(rec.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition-colors cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Hapus</span>
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Reset Ulang</span>
                           </button>
                         )}
                       </div>

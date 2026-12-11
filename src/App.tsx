@@ -132,7 +132,7 @@ function MainPortal() {
       const q = query(
         collection(db, path),
         orderBy('createdAt', 'desc'),
-        limit(200)
+        limit(500)
       );
       const snap = await getDocs(q);
       const list = snap.docs.map((d) =>
@@ -244,6 +244,10 @@ function MainPortal() {
       setActiveTab('admin');
       return 'Mohon lengkapi pertanyaan nomor 1 sampai 5 pada Tab 1 (Pelayanan Administrasi).';
     }
+    if (!answers.admin_q6_saranKritik.trim()) {
+      setActiveTab('admin');
+      return 'Mohon isi saran dan kritik pada pertanyaan nomor 6 di Tab 1 (Pelayanan Administrasi).';
+    }
     if (
       !answers.kbm_q1_puasPbm ||
       !answers.kbm_q2_waliKelasWaAktif ||
@@ -273,6 +277,10 @@ function MainPortal() {
     ) {
       setActiveTab('kbm');
       return 'Mohon sebutkan nama guru terkait pada pertanyaan nomor 7 di Tab 2.';
+    }
+    if (!answers.kbm_q8_saranKritik.trim()) {
+      setActiveTab('kbm');
+      return 'Mohon isi saran dan kritik pada pertanyaan nomor 8 di Tab 2 (Proses Belajar Mengajar).';
     }
     return null;
   };
@@ -415,16 +423,37 @@ function MainPortal() {
     }
   };
 
-  const handleDeleteRecord = async (id: string, studentNo: number) => {
-    const docPath = `survey_responses/${id}`;
+  const handleResetStudent = async (studentNo: number, recordId?: string) => {
+    const canonicalId = `student_${studentNo}`;
+    const docPath = `survey_responses/${recordId || canonicalId}`;
     try {
       const batch = writeBatch(db);
-      batch.delete(doc(db, 'survey_responses', id));
+      const responseIdsToDelete = new Set<string>();
+
       if (studentNo >= 1 && studentNo <= 217) {
-        batch.delete(doc(db, 'submitted_students', `student_${studentNo}`));
+        responseIdsToDelete.add(canonicalId);
+        batch.delete(doc(db, 'submitted_students', canonicalId));
       }
+      if (recordId) {
+        responseIdsToDelete.add(recordId);
+      }
+      for (const rec of adminRecords) {
+        if (rec.studentNo === studentNo) {
+          responseIdsToDelete.add(rec.id);
+        }
+      }
+
+      for (const respId of responseIdsToDelete) {
+        batch.delete(doc(db, 'survey_responses', respId));
+      }
+
       await batch.commit();
-      setAdminRecords((prev) => prev.filter((r) => r.id !== id));
+      setAdminRecords((prev) =>
+        prev.filter((r) => r.studentNo !== studentNo && r.id !== recordId)
+      );
+      if (selectedStudent?.no === studentNo) {
+        setAlreadySubmitted(false);
+      }
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, docPath);
     }
@@ -439,43 +468,46 @@ function MainPortal() {
         onNavigateForm={(tab) => {
           setActiveView('form');
           if (tab) setActiveTab(tab);
+          if (selectedStudent) {
+            void handleSelectStudent(selectedStudent);
+          }
         }}
         onNavigateAdmin={() => setActiveView('admin')}
         onAdminLogout={handleAdminLogout}
       />
 
       {/* Institutional Hero Section (hidden during formal PDF print) */}
-      <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 print:hidden">
-        <div className="relative rounded-2xl overflow-hidden border border-stone-200 bg-[#14532d]">
+      <section className="max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-7 print:hidden">
+        <div className="relative rounded-xl sm:rounded-2xl overflow-hidden border border-stone-200 bg-[#14532d] min-h-[205px] sm:min-h-[260px] lg:min-h-[290px] flex flex-col justify-end">
           {!bannerError ? (
             <img
               src={HERO_BANNER_PATH}
               alt="Halaman sekolah SMP Muhammadiyah 1 Probolinggo"
               referrerPolicy="no-referrer"
               onError={() => setBannerError(true)}
-              className="w-full h-56 sm:h-72 object-cover"
+              className="absolute inset-0 w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-56 sm:h-72 bg-gradient-to-br from-[#14532d] via-[#1b6338] to-[#0f3f22]" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#14532d] via-[#1b6338] to-[#0f3f22]" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/45 to-stone-950/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/55 to-stone-950/20" />
 
-          <div className="absolute inset-0 p-6 sm:p-10 flex flex-col justify-end">
-            <p className="text-xs font-medium tracking-wider uppercase text-emerald-200">
-              SMP Muhammadiyah 1 Probolinggo · Forum Komunikasi Wali Murid
+          <div className="relative z-10 p-5 sm:p-8 lg:p-10">
+            <p className="text-[11px] sm:text-xs font-medium tracking-wider uppercase text-emerald-200">
+              SMP Muhammadiyah 1 Probolinggo · Forum Wali Murid
             </p>
-            <h1 className="font-display text-2xl sm:text-4xl font-semibold text-white mt-2 max-w-2xl text-balance leading-tight">
+            <h1 className="font-display text-xl sm:text-3xl lg:text-4xl font-semibold text-white mt-1.5 sm:mt-2 max-w-2xl text-balance leading-snug sm:leading-tight">
               Evaluasi Pelayanan Sekolah &amp; Proses Belajar Mengajar
             </h1>
-            <p className="text-xs sm:text-sm text-stone-200 mt-2 max-w-xl leading-relaxed">
-              Masukan ayah dan bunda menjadi dasar peningkatan mutu layanan tata usaha, keamanan lingkungan sekolah, serta kualitas pembelajaran di kelas. Setiap siswa hanya dapat mengisi 1 kali.
+            <p className="text-xs sm:text-sm text-stone-200 mt-1.5 sm:mt-2 max-w-xl leading-relaxed">
+              Masukan ayah dan bunda menjadi dasar peningkatan mutu layanan tata usaha, keamanan sekolah, serta kualitas pembelajaran. Seluruh kolom bertanda wajib harus dilengkapi (1 kali pengisian per siswa).
             </p>
           </div>
         </div>
       </section>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 print:max-w-none print:px-0 print:py-0">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6 print:max-w-none print:px-0 print:py-0">
         {activeView === 'form' && (
           <>
             <StudentSelectorCard
@@ -526,13 +558,13 @@ function MainPortal() {
             onConnectFirestore={handleConnectFirestore}
             onDisconnectFirestore={handleDisconnectFirestore}
             onRefresh={loadAdminRecords}
-            onDeleteRecord={handleDeleteRecord}
+            onResetStudent={handleResetStudent}
           />
         )}
       </main>
 
       <footer className="border-t border-stone-200 bg-white print:hidden">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-stone-500">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 text-xs text-stone-500">
           <p>
             SMP Muhammadiyah 1 Probolinggo · Formulir Evaluasi Pelayanan Wali Murid
           </p>

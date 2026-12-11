@@ -154,13 +154,13 @@ const ChartBarList: React.FC<ChartBarListProps> = ({
   totalResponses,
 }) => {
   return (
-    <div className="bg-white border border-stone-200 rounded-xl p-6">
+    <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6">
       <div className="pb-4 border-b border-stone-200 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
             {subtitle}
           </p>
-          <h3 className="font-display text-lg sm:text-xl font-semibold text-stone-900 mt-0.5">
+          <h3 className="font-display text-base sm:text-xl font-semibold text-stone-900 mt-0.5">
             {title}
           </h3>
         </div>
@@ -244,12 +244,12 @@ export const ServiceCharts: React.FC<ServiceChartsProps> = ({ records }) => {
   return (
     <div className="space-y-6">
       {/* KPI Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
             Total Responden
           </p>
-          <p className="font-mono-tabular text-3xl font-semibold text-stone-900 mt-1">
+          <p className="font-mono-tabular text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
             {records.length}
           </p>
           <p className="text-xs text-stone-500 mt-1 tabular-nums">
@@ -257,11 +257,11 @@ export const ServiceCharts: React.FC<ServiceChartsProps> = ({ records }) => {
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
             Indeks Positif Pelayanan TU
           </p>
-          <p className="font-mono-tabular text-3xl font-semibold text-[#14532d] mt-1">
+          <p className="font-mono-tabular text-2xl sm:text-3xl font-semibold text-[#14532d] mt-1">
             {analytics.avgTuSatisfaction}%
           </p>
           <p className="text-xs text-stone-500 mt-1">
@@ -269,11 +269,11 @@ export const ServiceCharts: React.FC<ServiceChartsProps> = ({ records }) => {
           </p>
         </div>
 
-        <div className="bg-white border border-stone-200 rounded-xl p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+        <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
             Indeks Kondusif Proses KBM
           </p>
-          <p className="font-mono-tabular text-3xl font-semibold text-[#14532d] mt-1">
+          <p className="font-mono-tabular text-2xl sm:text-3xl font-semibold text-[#14532d] mt-1">
             {analytics.avgKbmPositive}%
           </p>
           <p className="text-xs text-stone-500 mt-1">
@@ -300,13 +300,13 @@ export const ServiceCharts: React.FC<ServiceChartsProps> = ({ records }) => {
       </div>
 
       {/* Class Participation Vertical Bar Chart */}
-      <div className="bg-white border border-stone-200 rounded-xl p-6">
+      <div className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6">
         <div className="pb-4 border-b border-stone-200 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
               Grafik 03 · Sebaran Kelas
             </p>
-            <h3 className="font-display text-lg sm:text-xl font-semibold text-stone-900 mt-0.5">
+            <h3 className="font-display text-base sm:text-xl font-semibold text-stone-900 mt-0.5">
               Partisipasi Pengisian Wali Murid per Kelas
             </h3>
           </div>

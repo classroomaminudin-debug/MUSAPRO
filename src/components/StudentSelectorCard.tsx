@@ -62,16 +62,16 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
   return (
     <section
       aria-labelledby="identitas-siswa-heading"
-      className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8"
+      className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6 lg:p-8"
     >
-      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 pb-6 border-b border-stone-200">
+      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-2 pb-4 sm:pb-6 border-b border-stone-200">
         <div>
-          <p className="text-xs font-medium tracking-wider uppercase text-stone-500">
+          <p className="text-[11px] sm:text-xs font-medium tracking-wider uppercase text-stone-500">
             Referensi Data Siswa
           </p>
           <h2
             id="identitas-siswa-heading"
-            className="font-display text-2xl font-semibold text-stone-900 mt-1"
+            className="font-display text-lg sm:text-xl lg:text-2xl font-semibold text-stone-900 mt-0.5 sm:mt-1"
           >
             Identitas Wali Murid &amp; Siswa
           </h2>
@@ -82,10 +82,10 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
       </div>
 
       {/* Step 1: Pilih Kelas */}
-      <div className="pt-6">
+      <div className="pt-5 sm:pt-6">
         <div className="flex items-center justify-between gap-4 mb-3">
-          <label className="text-sm font-semibold text-stone-900">
-            1. Pilih Kelas Putra/Putri
+          <label className="text-xs sm:text-sm font-semibold text-stone-900">
+            1. Pilih Kelas Putra/Putri <span className="text-red-600">*</span>
           </label>
           {isEditing && (
             <span className="text-xs text-stone-500">
@@ -93,7 +93,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
             </span>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           {SCHOOL_CLASSES.map((cls) => {
             const active = selectedClass === cls;
             return (
@@ -102,7 +102,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                 type="button"
                 disabled={isEditing}
                 onClick={() => handleClassClick(cls)}
-                className={`text-left px-3.5 py-3 rounded-lg border transition-colors min-h-[44px] flex items-center justify-between gap-2 ${
+                className={`text-left px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-lg border transition-colors min-h-[44px] flex items-center justify-between gap-1.5 sm:gap-2 ${
                   isEditing ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'
                 } ${
                   active
@@ -114,7 +114,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                   {cls}
                 </span>
                 <span
-                  className={`text-xs font-mono-tabular shrink-0 ${
+                  className={`text-[11px] sm:text-xs font-mono-tabular shrink-0 ${
                     active ? 'text-emerald-100' : 'text-stone-500'
                   }`}
                 >
@@ -127,21 +127,24 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
       </div>
 
       {/* Step 2: Pilih Siswa */}
-      <div className="pt-6 mt-6 border-t border-stone-200">
+      <div className="pt-5 sm:pt-6 mt-5 sm:mt-6 border-t border-stone-200">
         <label
           htmlFor="student-select"
-          className="block text-sm font-semibold text-stone-900 mb-3"
+          className="block text-xs sm:text-sm font-semibold text-stone-900 mb-3"
         >
-          2. Pilih Nama Siswa ({selectedClass ? `Kelas ${selectedClass}` : 'Pilih kelas terlebih dahulu'})
+          2. Pilih Nama Siswa <span className="text-red-600">*</span>{' '}
+          <span className="font-normal text-stone-500">
+            ({selectedClass ? `Kelas ${selectedClass}` : 'Pilih kelas terlebih dahulu'})
+          </span>
         </label>
 
         {!selectedClass ? (
-          <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50/70 px-4 py-5 text-sm text-stone-500">
+          <div className="rounded-lg border border-dashed border-stone-300 bg-stone-50/70 px-4 py-4 sm:py-5 text-xs sm:text-sm text-stone-500">
             Silakan pilih kelas pada langkah pertama di atas untuk menampilkan daftar nama siswa yang sesuai.
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -150,7 +153,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                   disabled={isEditing}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={`Cari nama atau no. urut di ${selectedClass}...`}
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60"
                 />
               </div>
 
@@ -163,7 +166,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                   const found = STUDENTS.find((s) => s.no === num);
                   if (found) onSelectStudent(found);
                 }}
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60"
+                className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#14532d]/25 focus:border-[#14532d] disabled:opacity-60"
               >
                 <option value="">-- Pilih Nama Lengkap Siswa --</option>
                 {studentsInClass.map((student) => (
@@ -177,7 +180,7 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
             {!isEditing && (
               <div className="max-h-52 overflow-y-auto border border-stone-200 rounded-lg divide-y divide-stone-100">
                 {studentsInClass.length === 0 ? (
-                  <p className="px-4 py-3 text-sm text-stone-500">
+                  <p className="px-4 py-3 text-xs sm:text-sm text-stone-500">
                     Tidak ada siswa yang cocok dengan pencarian &ldquo;{searchQuery}&rdquo;.
                   </p>
                 ) : (
@@ -188,21 +191,21 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
                         key={student.no}
                         type="button"
                         onClick={() => onSelectStudent(student)}
-                        className={`w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 transition-colors cursor-pointer ${
+                        className={`w-full min-h-[44px] px-3 sm:px-4 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                           isSelected
                             ? 'bg-emerald-50/90 text-[#14532d]'
                             : 'bg-white hover:bg-stone-50 text-stone-800'
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                           <span className="text-xs font-mono-tabular text-stone-400 w-7 shrink-0">
                             {String(student.no).padStart(3, '0')}
                           </span>
-                          <span className="text-sm font-medium truncate">
+                          <span className="text-xs sm:text-sm font-medium truncate">
                             {student.name}
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0 text-xs text-stone-500">
+                        <div className="flex items-center gap-2 sm:gap-3 shrink-0 text-[11px] sm:text-xs text-stone-500">
                           <span>{student.gender}</span>
                           {isSelected && <Check className="w-4 h-4 text-[#14532d]" />}
                         </div>
@@ -218,15 +221,15 @@ export const StudentSelectorCard: React.FC<StudentSelectorCardProps> = ({
 
       {/* Step 3: Header Wali Murid Dari */}
       {selectedStudent && (
-        <div className="pt-6 mt-6 border-t border-stone-200">
-          <div className="bg-[#f0efe9] border border-stone-200 rounded-xl p-5 sm:p-6">
+        <div className="pt-5 sm:pt-6 mt-5 sm:mt-6 border-t border-stone-200">
+          <div className="bg-[#f0efe9] border border-stone-200 rounded-xl p-4 sm:p-6">
             <div className="flex items-start gap-3">
               <UserCheck className="w-5 h-5 text-[#14532d] mt-0.5 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
                   Identitas Pengisi Formulir
                 </p>
-                <h3 className="font-display text-xl sm:text-2xl font-semibold text-stone-900 mt-1 break-words">
+                <h3 className="font-display text-lg sm:text-xl lg:text-2xl font-semibold text-stone-900 mt-0.5 sm:mt-1 break-words">
                   Wali Murid dari {selectedStudent.name}
                 </h3>
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs sm:text-sm text-stone-600">

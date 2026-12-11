@@ -23,26 +23,26 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-stone-200 print:hidden">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-6 md:gap-8">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             onNavigateForm();
           }}
-          className="font-display text-base sm:text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap shrink-0 truncate max-w-[230px] sm:max-w-none"
+          className="font-display text-sm sm:text-base lg:text-lg font-semibold tracking-tight text-stone-900 whitespace-nowrap truncate min-w-0"
         >
           SMP Muhammadiyah 1 Probolinggo
         </a>
 
         <nav
           aria-label="Navigasi utama"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-stone-600"
+          className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium text-stone-600"
         >
           <button
             type="button"
             onClick={() => onNavigateForm()}
-            className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
               activeView === 'form'
                 ? 'text-[#14532d] border-[#14532d]'
                 : 'border-transparent hover:text-stone-900 hover:border-stone-300'
@@ -53,7 +53,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onNavigateForm('admin')}
-            className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
               activeView === 'form' && activeTab === 'admin'
                 ? 'text-[#14532d] border-[#14532d]'
                 : 'border-transparent hover:text-stone-900 hover:border-stone-300'
@@ -64,7 +64,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={() => onNavigateForm('kbm')}
-            className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
               activeView === 'form' && activeTab === 'kbm'
                 ? 'text-[#14532d] border-[#14532d]'
                 : 'border-transparent hover:text-stone-900 hover:border-stone-300'
@@ -75,7 +75,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onNavigateAdmin}
-            className={`py-1 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+            className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
               activeView === 'admin'
                 ? 'text-[#14532d] border-[#14532d]'
                 : 'border-transparent hover:text-stone-900 hover:border-stone-300'
@@ -90,54 +90,63 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onAdminLogout}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[38px] sm:min-h-[40px] text-xs sm:text-sm font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Keluar Admin</span>
+              <LogOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Keluar</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onNavigateAdmin}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[38px] sm:min-h-[40px] text-xs sm:text-sm font-medium text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Lock className="w-4 h-4 shrink-0" />
-              <span>Login Admin</span>
+              <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Admin</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Mobile secondary navigation */}
-      <div className="md:hidden border-t border-stone-100 px-4 py-2 flex items-center gap-4 overflow-x-auto text-xs font-medium text-stone-600">
+      <nav
+        aria-label="Navigasi seluler"
+        className="md:hidden border-t border-stone-100 px-3 grid grid-cols-3 gap-1 text-xs font-medium text-stone-600"
+      >
         <button
           type="button"
           onClick={() => onNavigateForm('admin')}
-          className={`py-1 whitespace-nowrap shrink-0 ${
-            activeView === 'form' && activeTab === 'admin' ? 'text-[#14532d] font-semibold' : ''
+          className={`min-h-[40px] px-1 flex items-center justify-center whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+            activeView === 'form' && activeTab === 'admin'
+              ? 'text-[#14532d] font-semibold border-[#14532d]'
+              : 'border-transparent hover:text-stone-900'
           }`}
         >
-          Pelayanan TU
+          1. Pelayanan TU
         </button>
         <button
           type="button"
           onClick={() => onNavigateForm('kbm')}
-          className={`py-1 whitespace-nowrap shrink-0 ${
-            activeView === 'form' && activeTab === 'kbm' ? 'text-[#14532d] font-semibold' : ''
+          className={`min-h-[40px] px-1 flex items-center justify-center whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+            activeView === 'form' && activeTab === 'kbm'
+              ? 'text-[#14532d] font-semibold border-[#14532d]'
+              : 'border-transparent hover:text-stone-900'
           }`}
         >
-          Proses KBM
+          2. Proses KBM
         </button>
         <button
           type="button"
           onClick={onNavigateAdmin}
-          className={`py-1 whitespace-nowrap shrink-0 ${
-            activeView === 'admin' ? 'text-[#14532d] font-semibold' : ''
+          className={`min-h-[40px] px-1 flex items-center justify-center whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
+            activeView === 'admin'
+              ? 'text-[#14532d] font-semibold border-[#14532d]'
+              : 'border-transparent hover:text-stone-900'
           }`}
         >
           Panel Admin
         </button>
-      </div>
+      </nav>
     </header>
   );
 };
