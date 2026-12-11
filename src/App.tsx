@@ -1,0 +1,474 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ADMIN_EMAIL,
+  OperationType,
+  addDoc,
+  auth,
+  collection,
+  db,
+  deleteDoc,
+  doc,
+  getDocs,
+  googleProvider,
+  handleFirestoreError,
+  limit,
+  onAuthStateChanged,
+  orderBy,
+  query,
+  serverTimestamp,
+  signInWithPopup,
+  signOut,
+  type User,
+} from './firebase';
+import { type SchoolClass, type StudentRecord } from './data/students';
+import {
+  INITIAL_SURVEY_ANSWERS,
+  SURVEY_LIMITS,
+  sanitizeField,
+  type SurveyAnswers,
+  type SurveyResponseRecord,
+} from './types/survey';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { TopBar, type ActiveView, type FormTab } from './components/TopBar';
+import { StudentSelectorCard } from './components/StudentSelectorCard';
+import { SurveyTabsForm } from './components/SurveyTabsForm';
+import { AdminLoginPanel } from './components/AdminLoginPanel';
+import { AdminDashboardView } from './components/AdminDashboardView';
+
+const HERO_BANNER_PATH = '/src/assets/images/school_campus_banner_1796958541918.jpg';
+
+function mapDocToRecord(
+  id: string,
+  data: Record<string, unknown>
+): SurveyResponseRecord {
+  const createdTs = data.createdAt as { toMillis?: () => number } | undefined;
+  const updatedTs = data.updatedAt as { toMillis?: () => number } | undefined;
+  return {
+    id,
+    submitterUid: String(data.submitterUid ?? ''),
+    submitterEmail: String(data.submitterEmail ?? ''),
+    studentNo: Number(data.studentNo ?? 0),
+    studentName: String(data.studentName ?? ''),
+    studentGender:
+      data.studentGender === 'Laki-laki' ? 'Laki-laki' : 'Perempuan',
+    studentClass: String(data.studentClass ?? '7 ABU BAKAR') as SchoolClass,
+    waliMuridHeader: String(data.waliMuridHeader ?? ''),
+    parentName: String(data.parentName ?? ''),
+    admin_q1_pelayananMemuaskan:
+      data.admin_q1_pelayananMemuaskan === 'Tidak' ? 'Tidak' : 'Ya',
+    admin_q2_informasiJelas:
+      data.admin_q2_informasiJelas === 'Tidak' ? 'Tidak' : 'Ya',
+    admin_q3_administrasiMemuaskan:
+      data.admin_q3_administrasiMemuaskan === 'Tidak' ? 'Tidak' : 'Ya',
+    admin_q4_keamananBaik:
+      data.admin_q4_keamananBaik === 'Tidak' ? 'Tidak' : 'Ya',
+    admin_q5_stafRamah: data.admin_q5_stafRamah === 'Tidak' ? 'Tidak' : 'Ya',
+    admin_q6_saranKritik: String(data.admin_q6_saranKritik ?? ''),
+    kbm_q1_puasPbm: data.kbm_q1_puasPbm === 'Tidak' ? 'Tidak' : 'Ya',
+    kbm_q2_waliKelasWaAktif:
+      data.kbm_q2_waliKelasWaAktif === 'Tidak' ? 'Tidak' : 'Ya',
+    kbm_q3_kelasJikaTidakAktif: String(data.kbm_q3_kelasJikaTidakAktif ?? ''),
+    kbm_q4_seringJamKosong:
+      data.kbm_q4_seringJamKosong === 'Ya' ? 'Ya' : 'Tidak',
+    kbm_q5_mapelSeringKosong: String(data.kbm_q5_mapelSeringKosong ?? ''),
+    kbm_q6_guruJelasMateri:
+      data.kbm_q6_guruJelasMateri === 'Tidak' ? 'Tidak' : 'Ya',
+    kbm_q7_namaGuruKurangJelas: String(data.kbm_q7_namaGuruKurangJelas ?? ''),
+    kbm_q8_saranKritik: String(data.kbm_q8_saranKritik ?? ''),
+    createdAtMillis: createdTs?.toMillis ? createdTs.toMillis() : 0,
+    updatedAtMillis: updatedTs?.toMillis ? updatedTs.toMillis() : 0,
+  };
+}
+
+function MainPortal() {
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [firebaseAuthError, setFirebaseAuthError] = useState<string | null>(null);
+
+  // Server-issued admin Bearer token kept strictly in JS memory
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+
+  const [activeView, setActiveView] = useState<ActiveView>('form');
+  const [activeTab, setActiveTab] = useState<FormTab>('admin');
+  const [bannerError, setBannerError] = useState(false);
+
+  const [selectedClass, setSelectedClass] = useState<SchoolClass | ''>('');
+  const [selectedStudent, setSelectedStudent] = useState<StudentRecord | null>(
+    null
+  );
+  const [answers, setAnswers] = useState<SurveyAnswers>(INITIAL_SURVEY_ANSWERS);
+
+  const [submitting, setSubmitting] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<{
+    waliHeader: string;
+    className: string;
+  } | null>(null);
+
+  const [adminRecords, setAdminRecords] = useState<SurveyResponseRecord[]>([]);
+  const [loadingAdminRecords, setLoadingAdminRecords] = useState(false);
+
+  const isCorrectAdminEmail =
+    Boolean(firebaseUser) &&
+    firebaseUser?.email === ADMIN_EMAIL &&
+    Boolean(firebaseUser?.emailVerified);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setFirebaseUser(currentUser);
+      if (!currentUser) {
+        setAdminRecords([]);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  const loadAdminRecords = useCallback(async () => {
+    if (!adminToken || !isCorrectAdminEmail) return;
+    setLoadingAdminRecords(true);
+    const path = 'survey_responses';
+    try {
+      const q = query(
+        collection(db, path),
+        orderBy('createdAt', 'desc'),
+        limit(200)
+      );
+      const snap = await getDocs(q);
+      const list = snap.docs.map((d) =>
+        mapDocToRecord(d.id, d.data() as Record<string, unknown>)
+      );
+      setAdminRecords(list);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } finally {
+      setLoadingAdminRecords(false);
+    }
+  }, [adminToken, isCorrectAdminEmail]);
+
+  useEffect(() => {
+    if (activeView === 'admin' && adminToken && isCorrectAdminEmail) {
+      loadAdminRecords();
+    }
+  }, [activeView, adminToken, isCorrectAdminEmail, loadAdminRecords]);
+
+  const handleConnectFirestore = async () => {
+    setFirebaseAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      console.error('Admin Google Sign-In error:', err);
+      setFirebaseAuthError(
+        'Proses otorisasi Google dibatalkan atau terhalang popup. Silakan izinkan popup dan masuk dengan classroom.aminudin@gmail.com.'
+      );
+    }
+  };
+
+  const handleDisconnectFirestore = async () => {
+    await signOut(auth);
+    setAdminRecords([]);
+  };
+
+  const handleAdminLogout = async () => {
+    if (adminToken) {
+      try {
+        await fetch('/api/admin/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+      } catch {
+        // ignore network error on logout
+      }
+    }
+    setAdminToken(null);
+    setAdminRecords([]);
+    setActiveView('form');
+  };
+
+  const handleSelectClass = (cls: SchoolClass) => {
+    setSelectedClass(cls);
+    setSelectedStudent(null);
+    setSubmitSuccess(null);
+    setValidationError(null);
+  };
+
+  const handleSelectStudent = (student: StudentRecord) => {
+    setSelectedStudent(student);
+    setSubmitSuccess(null);
+    setValidationError(null);
+    if (answers.kbm_q2_waliKelasWaAktif === 'Tidak') {
+      setAnswers((prev) => ({
+        ...prev,
+        kbm_q3_kelasJikaTidakAktif:
+          prev.kbm_q3_kelasJikaTidakAktif || student.className,
+      }));
+    }
+  };
+
+  const validateForm = (): string | null => {
+    if (!selectedStudent) {
+      return 'Silakan pilih kelas dan nama siswa pada panel Identitas Wali Murid di atas terlebih dahulu.';
+    }
+    if (
+      !answers.admin_q1_pelayananMemuaskan ||
+      !answers.admin_q2_informasiJelas ||
+      !answers.admin_q3_administrasiMemuaskan ||
+      !answers.admin_q4_keamananBaik ||
+      !answers.admin_q5_stafRamah
+    ) {
+      setActiveTab('admin');
+      return 'Mohon lengkapi pertanyaan nomor 1 sampai 5 pada Tab 1 (Pelayanan Administrasi).';
+    }
+    if (
+      !answers.kbm_q1_puasPbm ||
+      !answers.kbm_q2_waliKelasWaAktif ||
+      !answers.kbm_q4_seringJamKosong ||
+      !answers.kbm_q6_guruJelasMateri
+    ) {
+      setActiveTab('kbm');
+      return 'Mohon lengkapi seluruh pertanyaan pilihan Ya/Tidak pada Tab 2 (Proses Belajar Mengajar).';
+    }
+    if (
+      answers.kbm_q2_waliKelasWaAktif === 'Tidak' &&
+      !answers.kbm_q3_kelasJikaTidakAktif.trim()
+    ) {
+      setActiveTab('kbm');
+      return 'Mohon sebutkan kelas putra/putri Anda pada pertanyaan nomor 3 di Tab 2.';
+    }
+    if (
+      answers.kbm_q4_seringJamKosong === 'Ya' &&
+      !answers.kbm_q5_mapelSeringKosong.trim()
+    ) {
+      setActiveTab('kbm');
+      return 'Mohon sebutkan mata pelajaran yang sering kosong pada pertanyaan nomor 5 di Tab 2.';
+    }
+    if (
+      answers.kbm_q6_guruJelasMateri === 'Tidak' &&
+      !answers.kbm_q7_namaGuruKurangJelas.trim()
+    ) {
+      setActiveTab('kbm');
+      return 'Mohon sebutkan nama guru terkait pada pertanyaan nomor 7 di Tab 2.';
+    }
+    return null;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setValidationError(null);
+    setSubmitSuccess(null);
+
+    const errMsg = validateForm();
+    if (errMsg || !selectedStudent) {
+      setValidationError(errMsg);
+      return;
+    }
+
+    setSubmitting(true);
+    const waliMuridHeader = `Wali Murid dari ${selectedStudent.name}`.slice(
+      0,
+      160
+    );
+
+    const colPath = 'survey_responses';
+    try {
+      await addDoc(collection(db, colPath), {
+        submitterUid: 'public_wali_murid',
+        submitterEmail: '',
+        studentNo: selectedStudent.no,
+        studentName: selectedStudent.name,
+        studentGender: selectedStudent.gender,
+        studentClass: selectedStudent.className,
+        waliMuridHeader,
+        parentName: sanitizeField(
+          answers.parentName,
+          SURVEY_LIMITS.MAX_PARENT_NAME
+        ),
+        admin_q1_pelayananMemuaskan: answers.admin_q1_pelayananMemuaskan as
+          | 'Ya'
+          | 'Tidak',
+        admin_q2_informasiJelas: answers.admin_q2_informasiJelas as
+          | 'Ya'
+          | 'Tidak',
+        admin_q3_administrasiMemuaskan:
+          answers.admin_q3_administrasiMemuaskan as 'Ya' | 'Tidak',
+        admin_q4_keamananBaik: answers.admin_q4_keamananBaik as 'Ya' | 'Tidak',
+        admin_q5_stafRamah: answers.admin_q5_stafRamah as 'Ya' | 'Tidak',
+        admin_q6_saranKritik: sanitizeField(
+          answers.admin_q6_saranKritik,
+          SURVEY_LIMITS.MAX_SARAN_LENGTH
+        ),
+        kbm_q1_puasPbm: answers.kbm_q1_puasPbm as 'Ya' | 'Tidak',
+        kbm_q2_waliKelasWaAktif: answers.kbm_q2_waliKelasWaAktif as
+          | 'Ya'
+          | 'Tidak',
+        kbm_q3_kelasJikaTidakAktif:
+          answers.kbm_q2_waliKelasWaAktif === 'Tidak'
+            ? sanitizeField(
+                answers.kbm_q3_kelasJikaTidakAktif,
+                SURVEY_LIMITS.MAX_KELAS_TEXT
+              )
+            : '',
+        kbm_q4_seringJamKosong: answers.kbm_q4_seringJamKosong as 'Ya' | 'Tidak',
+        kbm_q5_mapelSeringKosong:
+          answers.kbm_q4_seringJamKosong === 'Ya'
+            ? sanitizeField(
+                answers.kbm_q5_mapelSeringKosong,
+                SURVEY_LIMITS.MAX_SHORT_TEXT
+              )
+            : '',
+        kbm_q6_guruJelasMateri: answers.kbm_q6_guruJelasMateri as 'Ya' | 'Tidak',
+        kbm_q7_namaGuruKurangJelas:
+          answers.kbm_q6_guruJelasMateri === 'Tidak'
+            ? sanitizeField(
+                answers.kbm_q7_namaGuruKurangJelas,
+                SURVEY_LIMITS.MAX_SHORT_TEXT
+              )
+            : '',
+        kbm_q8_saranKritik: sanitizeField(
+          answers.kbm_q8_saranKritik,
+          SURVEY_LIMITS.MAX_SARAN_LENGTH
+        ),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      setSubmitSuccess({
+        waliHeader: waliMuridHeader,
+        className: selectedStudent.className,
+      });
+      setAnswers(INITIAL_SURVEY_ANSWERS);
+      setSelectedStudent(null);
+      setSelectedClass('');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, colPath);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteRecord = async (id: string) => {
+    const docPath = `survey_responses/${id}`;
+    try {
+      await deleteDoc(doc(db, 'survey_responses', id));
+      setAdminRecords((prev) => prev.filter((r) => r.id !== id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, docPath);
+    }
+  };
+
+  return (
+    <div id="top" className="min-h-screen flex flex-col bg-[#f7f6f2] text-stone-900 print:bg-white">
+      <TopBar
+        activeView={activeView}
+        activeTab={activeTab}
+        isAdminUnlocked={Boolean(adminToken)}
+        onNavigateForm={(tab) => {
+          setActiveView('form');
+          if (tab) setActiveTab(tab);
+        }}
+        onNavigateAdmin={() => setActiveView('admin')}
+        onAdminLogout={handleAdminLogout}
+      />
+
+      {/* Institutional Hero Section (hidden during formal PDF print) */}
+      <section className="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 print:hidden">
+        <div className="relative rounded-2xl overflow-hidden border border-stone-200 bg-[#14532d]">
+          {!bannerError ? (
+            <img
+              src={HERO_BANNER_PATH}
+              alt="Halaman sekolah SMP Muhammadiyah 1 Probolinggo"
+              referrerPolicy="no-referrer"
+              onError={() => setBannerError(true)}
+              className="w-full h-56 sm:h-72 object-cover"
+            />
+          ) : (
+            <div className="w-full h-56 sm:h-72 bg-gradient-to-br from-[#14532d] via-[#1b6338] to-[#0f3f22]" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-950/45 to-stone-950/15" />
+
+          <div className="absolute inset-0 p-6 sm:p-10 flex flex-col justify-end">
+            <p className="text-xs font-medium tracking-wider uppercase text-emerald-200">
+              SMP Muhammadiyah 1 Probolinggo · Forum Komunikasi Wali Murid
+            </p>
+            <h1 className="font-display text-2xl sm:text-4xl font-semibold text-white mt-2 max-w-2xl text-balance leading-tight">
+              Evaluasi Pelayanan Sekolah &amp; Proses Belajar Mengajar
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-200 mt-2 max-w-xl leading-relaxed">
+              Masukan ayah dan bunda menjadi dasar peningkatan mutu layanan tata usaha, keamanan lingkungan sekolah, serta kualitas pembelajaran di kelas.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content Workspace */}
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 print:max-w-none print:px-0 print:py-0">
+        {activeView === 'form' && (
+          <>
+            <StudentSelectorCard
+              selectedClass={selectedClass}
+              selectedStudent={selectedStudent}
+              parentName={answers.parentName}
+              isEditing={false}
+              onSelectClass={handleSelectClass}
+              onSelectStudent={handleSelectStudent}
+              onChangeParentName={(val) =>
+                setAnswers((prev) => ({ ...prev, parentName: val }))
+              }
+            />
+
+            <SurveyTabsForm
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              selectedStudent={selectedStudent}
+              answers={answers}
+              onChangeAnswers={setAnswers}
+              submitting={submitting}
+              isEditing={false}
+              validationError={validationError}
+              submitSuccess={submitSuccess}
+              onCancelEdit={() => {}}
+              onSubmit={handleSubmit}
+            />
+          </>
+        )}
+
+        {activeView === 'admin' && !adminToken && (
+          <AdminLoginPanel
+            onSuccess={(token) => setAdminToken(token)}
+            onCancel={() => setActiveView('form')}
+          />
+        )}
+
+        {activeView === 'admin' && adminToken && (
+          <AdminDashboardView
+            records={adminRecords}
+            loading={loadingAdminRecords}
+            firebaseUser={firebaseUser}
+            firebaseAuthError={firebaseAuthError}
+            onConnectFirestore={handleConnectFirestore}
+            onDisconnectFirestore={handleDisconnectFirestore}
+            onRefresh={loadAdminRecords}
+            onDeleteRecord={handleDeleteRecord}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-stone-200 bg-white print:hidden">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-stone-500">
+          <p>
+            SMP Muhammadiyah 1 Probolinggo · Formulir Evaluasi Pelayanan Wali Murid
+          </p>
+          <p>
+            Pengisian terbuka untuk seluruh wali murid · Tersimpan aman di Cloud Firestore
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <MainPortal />
+    </ErrorBoundary>
+  );
+}

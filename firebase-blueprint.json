@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "SurveyResponse": {
+      "title": "SurveyResponse",
+      "description": "Formulir evaluasi pelayanan administrasi dan proses belajar mengajar dari wali murid SMP Muhammadiyah 1 Probolinggo.",
+      "type": "object",
+      "properties": {
+        "submitterUid": {
+          "type": "string",
+          "description": "Identitas pengisi (public_wali_murid atau UID terverifikasi).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submitterEmail": {
+          "type": "string",
+          "description": "Email pengisi jika masuk dengan akun Google, atau kosong untuk pengisian publik wali murid.",
+          "maxLength": 160
+        },
+        "studentNo": {
+          "type": "integer",
+          "description": "Nomor urut siswa pada daftar referensi (1-217)."
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama lengkap siswa sesuai referensi.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentGender": {
+          "type": "string",
+          "description": "Jenis kelamin siswa sesuai referensi.",
+          "enum": ["Laki-laki", "Perempuan"]
+        },
+        "studentClass": {
+          "type": "string",
+          "description": "Kelas siswa sesuai referensi.",
+          "enum": [
+            "7 ABU BAKAR",
+            "7 ALI",
+            "7 SAAD",
+            "8 UMAR",
+            "8 UTSMAN",
+            "9 ABDURRAHMAN",
+            "9 BILAL",
+            "9 ZAID"
+          ]
+        },
+        "waliMuridHeader": {
+          "type": "string",
+          "description": "Identitas tertulis Wali Murid dari siswa terpilih.",
+          "minLength": 10,
+          "maxLength": 160
+        },
+        "parentName": {
+          "type": "string",
+          "description": "Nama ayah, bunda, atau wali pengisi (opsional).",
+          "maxLength": 100
+        },
+        "admin_q1_pelayananMemuaskan": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah pelayanan di SMP Muhammadiyah 1 memuaskan.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "admin_q2_informasiJelas": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah informasi terkait sekolah sudah jelas.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "admin_q3_administrasiMemuaskan": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah pelayanan administrasi sekolah sudah memuaskan.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "admin_q4_keamananBaik": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah keamanan di sekolah sudah baik.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "admin_q5_stafRamah": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah satpam dan staf TU di sekolah ramah.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "admin_q6_saranKritik": {
+          "type": "string",
+          "description": "Saran dan kritik terkait pengamanan, pelayanan administrasi, serta informasi sekolah.",
+          "maxLength": 1500
+        },
+        "kbm_q1_puasPbm": {
+          "type": "string",
+          "description": "Apakah ayah bunda puas dengan pelayanan dalam proses belajar mengajar di sekolah.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "kbm_q2_waliKelasWaAktif": {
+          "type": "string",
+          "description": "Menurut ayah bunda apakah informasi wali kelas di grup WA kelas sangat aktif.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "kbm_q3_kelasJikaTidakAktif": {
+          "type": "string",
+          "description": "Kelas putra-putri apabila informasi wali kelas di grup WA dinilai tidak aktif.",
+          "maxLength": 40
+        },
+        "kbm_q4_seringJamKosong": {
+          "type": "string",
+          "description": "Apakah menurut siswa banyak terjadi jam kosong di kelas.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "kbm_q5_mapelSeringKosong": {
+          "type": "string",
+          "description": "Mata pelajaran yang sering kosong apabila terjadi jam kosong.",
+          "maxLength": 300
+        },
+        "kbm_q6_guruJelasMateri": {
+          "type": "string",
+          "description": "Apakah menurut ayah bunda guru-guru di SMP Muhammadiyah 1 sudah jelas dalam memberikan materi.",
+          "enum": ["Ya", "Tidak"]
+        },
+        "kbm_q7_namaGuruKurangJelas": {
+          "type": "string",
+          "description": "Nama guru apabila penyampaian materi dinilai belum jelas.",
+          "maxLength": 300
+        },
+        "kbm_q8_saranKritik": {
+          "type": "string",
+          "description": "Saran dan kritik tentang proses pembelajaran di sekolah.",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pengisian pertama (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "submitterUid",
+        "submitterEmail",
+        "studentNo",
+        "studentName",
+        "studentGender",
+        "studentClass",
+        "waliMuridHeader",
+        "parentName",
+        "admin_q1_pelayananMemuaskan",
+        "admin_q2_informasiJelas",
+        "admin_q3_administrasiMemuaskan",
+        "admin_q4_keamananBaik",
+        "admin_q5_stafRamah",
+        "admin_q6_saranKritik",
+        "kbm_q1_puasPbm",
+        "kbm_q2_waliKelasWaAktif",
+        "kbm_q3_kelasJikaTidakAktif",
+        "kbm_q4_seringJamKosong",
+        "kbm_q5_mapelSeringKosong",
+        "kbm_q6_guruJelasMateri",
+        "kbm_q7_namaGuruKurangJelas",
+        "kbm_q8_saranKritik",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Akun pengelola sekolah yang berhak membaca rekapitulasi survei wali murid.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Email admin sekolah.",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran akses.",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/survey_responses/{responseId}": {
+      "schema": { "$ref": "#/entities/SurveyResponse" },
+      "description": "Dokumen hasil pengisian formulir pelayanan administrasi dan KBM wali murid."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID admin sekolah untuk verifikasi peran."
+    }
+  }
+}

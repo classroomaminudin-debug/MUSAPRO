@@ -1,0 +1,179 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'classroom.aminudin@gmail.com'
+      );
+    }
+
+    function isYesNo(val) {
+      return val is string && val in ['Ya', 'Tidak'];
+    }
+
+    function isValidClass(cls) {
+      return cls is string && cls in [
+        '7 ABU BAKAR',
+        '7 ALI',
+        '7 SAAD',
+        '8 UMAR',
+        '8 UTSMAN',
+        '9 ABDURRAHMAN',
+        '9 BILAL',
+        '9 ZAID'
+      ];
+    }
+
+    function isValidSurveyResponse(data) {
+      return data.keys().hasAll([
+          'submitterUid',
+          'submitterEmail',
+          'studentNo',
+          'studentName',
+          'studentGender',
+          'studentClass',
+          'waliMuridHeader',
+          'parentName',
+          'admin_q1_pelayananMemuaskan',
+          'admin_q2_informasiJelas',
+          'admin_q3_administrasiMemuaskan',
+          'admin_q4_keamananBaik',
+          'admin_q5_stafRamah',
+          'admin_q6_saranKritik',
+          'kbm_q1_puasPbm',
+          'kbm_q2_waliKelasWaAktif',
+          'kbm_q3_kelasJikaTidakAktif',
+          'kbm_q4_seringJamKosong',
+          'kbm_q5_mapelSeringKosong',
+          'kbm_q6_guruJelasMateri',
+          'kbm_q7_namaGuruKurangJelas',
+          'kbm_q8_saranKritik',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'submitterUid',
+          'submitterEmail',
+          'studentNo',
+          'studentName',
+          'studentGender',
+          'studentClass',
+          'waliMuridHeader',
+          'parentName',
+          'admin_q1_pelayananMemuaskan',
+          'admin_q2_informasiJelas',
+          'admin_q3_administrasiMemuaskan',
+          'admin_q4_keamananBaik',
+          'admin_q5_stafRamah',
+          'admin_q6_saranKritik',
+          'kbm_q1_puasPbm',
+          'kbm_q2_waliKelasWaAktif',
+          'kbm_q3_kelasJikaTidakAktif',
+          'kbm_q4_seringJamKosong',
+          'kbm_q5_mapelSeringKosong',
+          'kbm_q6_guruJelasMateri',
+          'kbm_q7_namaGuruKurangJelas',
+          'kbm_q8_saranKritik',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.submitterUid is string &&
+        data.submitterUid.size() >= 1 &&
+        data.submitterUid.size() <= 128 &&
+        data.submitterUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.submitterEmail is string &&
+        data.submitterEmail.size() <= 160 &&
+        data.studentNo is int &&
+        data.studentNo >= 1 &&
+        data.studentNo <= 217 &&
+        data.studentName is string &&
+        data.studentName.size() >= 2 &&
+        data.studentName.size() <= 120 &&
+        data.studentGender is string &&
+        data.studentGender in ['Laki-laki', 'Perempuan'] &&
+        isValidClass(data.studentClass) &&
+        data.waliMuridHeader is string &&
+        data.waliMuridHeader.size() >= 10 &&
+        data.waliMuridHeader.size() <= 160 &&
+        data.parentName is string &&
+        data.parentName.size() <= 100 &&
+        isYesNo(data.admin_q1_pelayananMemuaskan) &&
+        isYesNo(data.admin_q2_informasiJelas) &&
+        isYesNo(data.admin_q3_administrasiMemuaskan) &&
+        isYesNo(data.admin_q4_keamananBaik) &&
+        isYesNo(data.admin_q5_stafRamah) &&
+        data.admin_q6_saranKritik is string &&
+        data.admin_q6_saranKritik.size() <= 1500 &&
+        isYesNo(data.kbm_q1_puasPbm) &&
+        isYesNo(data.kbm_q2_waliKelasWaAktif) &&
+        data.kbm_q3_kelasJikaTidakAktif is string &&
+        data.kbm_q3_kelasJikaTidakAktif.size() <= 40 &&
+        isYesNo(data.kbm_q4_seringJamKosong) &&
+        data.kbm_q5_mapelSeringKosong is string &&
+        data.kbm_q5_mapelSeringKosong.size() <= 300 &&
+        isYesNo(data.kbm_q6_guruJelasMateri) &&
+        data.kbm_q7_namaGuruKurangJelas is string &&
+        data.kbm_q7_namaGuruKurangJelas.size() <= 300 &&
+        data.kbm_q8_saranKritik is string &&
+        data.kbm_q8_saranKritik.size() <= 1500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /survey_responses/{responseId} {
+      allow get: if isAdmin() && isValidId(responseId);
+      allow list: if isAdmin();
+
+      allow create: if isValidId(responseId) &&
+        isValidSurveyResponse(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          (incoming().submitterUid == 'public_wali_murid' && incoming().submitterEmail == '') ||
+          (isVerified() && incoming().submitterUid == request.auth.uid && incoming().submitterEmail == request.auth.token.email)
+        );
+
+      allow update: if isAdmin() &&
+        isValidId(responseId) &&
+        isValidSurveyResponse(incoming()) &&
+        incoming().submitterUid == existing().submitterUid &&
+        incoming().submitterEmail == existing().submitterEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+
+      allow delete: if isAdmin() && isValidId(responseId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (
+        request.auth.uid == uid || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

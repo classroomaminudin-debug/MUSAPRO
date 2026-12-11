@@ -1,0 +1,6 @@
+{
+  "name": "Pelayanan Wali Murid — SMP Muhammadiyah 1 Probolinggo",
+  "description": "Formulir resmi evaluasi pelayanan administrasi dan proses belajar mengajar untuk wali murid SMP Muhammadiyah 1 Probolinggo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
