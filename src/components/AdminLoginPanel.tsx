@@ -6,6 +6,18 @@ interface AdminLoginPanelProps {
   onCancel: () => void;
 }
 
+async function parseJsonSafe(res: Response): Promise<Record<string, unknown> | null> {
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    return null;
+  }
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   onSuccess,
   onCancel,
@@ -22,13 +34,15 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
   useEffect(() => {
     let active = true;
     fetch('/api/admin/status', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
+      .then(async (res) => {
+        const data = await parseJsonSafe(res);
         if (!active) return;
         if (data?.mode === 'env' || data?.mode === 'claimed') {
           setMode(data.mode);
-        } else {
+        } else if (data?.mode === 'unclaimed') {
           setMode('unclaimed');
+        } else {
+          setMode('env');
         }
       })
       .catch(() => {
@@ -58,19 +72,27 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
         cache: 'no-store',
         body: JSON.stringify({ passcode: trimmed }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
+      if (!data) {
+        setError(
+          `Endpoint verifikasi admin belum merespons JSON (HTTP ${res.status}). Pastikan file /api/admin sudah terpasang dan deploy ulang di Vercel.`
+        );
+        return;
+      }
       if (res.status === 412) {
         setMode('unclaimed');
         setError('Sandi admin belum diaktivasi. Silakan atur sandi terlebih dahulu.');
         return;
       }
-      if (!res.ok || !data?.token) {
-        setError(data?.error ?? 'Sandi admin tidak sesuai.');
+      if (!res.ok || typeof data.token !== 'string') {
+        setError(
+          typeof data.error === 'string' ? data.error : 'Sandi admin tidak sesuai.'
+        );
         return;
       }
       onSuccess(data.token);
     } catch {
-      setError('Gagal terhubung ke server verifikasi admin.');
+      setError('Gagal terhubung ke server verifikasi admin. Periksa koneksi internet Anda.');
     } finally {
       setSubmitting(false);
     }
@@ -97,14 +119,22 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
         cache: 'no-store',
         body: JSON.stringify({ passcode: trimmed }),
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
+      if (!data) {
+        setError(
+          `Endpoint aktivasi admin belum merespons JSON (HTTP ${res.status}). Pastikan deploy Vercel menyertakan folder /api.`
+        );
+        return;
+      }
       if (res.status === 409) {
         setMode('env');
         setError('Sandi admin sudah aktif. Silakan masuk menggunakan sandi admin.');
         return;
       }
-      if (!res.ok || !data?.token) {
-        setError(data?.error ?? 'Gagal mengaktifkan sandi admin.');
+      if (!res.ok || typeof data.token !== 'string') {
+        setError(
+          typeof data.error === 'string' ? data.error : 'Gagal mengaktifkan sandi admin.'
+        );
         return;
       }
       onSuccess(data.token);
@@ -144,7 +174,7 @@ export const AdminLoginPanel: React.FC<AdminLoginPanelProps> = ({
       ) : mode === 'unclaimed' ? (
         <form onSubmit={handleClaim} className="pt-6 space-y-4">
           <p className="text-sm text-stone-600 leading-relaxed">
-            Variabel lingkungan <span className="font-mono-tabular text-xs bg-stone-100 px-1.5 py-0.5 rounded">ADMIN_PASSCODE</span> belum diatur. Silakan daftarkan sandi admin sekolah pertama kali di bawah ini untuk mengunci akses panel admin.
+            Variabel lingkungan <span className="font-mono-tabular text-xs bg-stone-100 px-1.5 py-0.5 rounded">ADMIN_PASSCODE</span> belum diatur di server/Vercel. Silakan tambahkan di Vercel Project Settings → Environment Variables agar permanen, atau aktifkan sandi sesi di bawah ini.
           </p>
 
           <div>

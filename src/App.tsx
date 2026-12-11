@@ -156,9 +156,16 @@ function MainPortal() {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
       console.error('Admin Google Sign-In error:', err);
-      setFirebaseAuthError(
-        'Proses otorisasi Google dibatalkan atau terhalang popup. Silakan izinkan popup dan masuk dengan classroom.aminudin@gmail.com.'
-      );
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'auth/unauthorized-domain') {
+        setFirebaseAuthError(
+          `Domain "${window.location.hostname}" belum terdaftar di Firebase Console → Authentication → Settings → Authorized domains. Silakan tambahkan domain tersebut lalu coba hubungkan kembali.`
+        );
+      } else {
+        setFirebaseAuthError(
+          'Proses otorisasi Google dibatalkan atau terhalang popup. Silakan izinkan popup dan masuk dengan classroom.aminudin@gmail.com.'
+        );
+      }
     }
   };
 
