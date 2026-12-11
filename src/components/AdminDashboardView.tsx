@@ -180,32 +180,32 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     <div className="space-y-6">
       {/* Firestore Connection Gate for Admin Email */}
       {!isCorrectAdminEmail && (
-        <section className="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 print:hidden">
+        <section className="bg-white border border-stone-200 rounded-xl p-4 sm:p-6 lg:p-8 print:hidden">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-[#14532d]/10 text-[#14532d] flex items-center justify-center shrink-0">
                 <Database className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs font-medium uppercase tracking-wider text-stone-500">
+                <p className="text-[11px] sm:text-xs font-medium uppercase tracking-wider text-stone-500">
                   Otorisasi Database Firestore
                 </p>
-                <h2 className="font-display text-xl font-semibold text-stone-900 mt-0.5">
+                <h2 className="font-display text-lg sm:text-xl font-semibold text-stone-900 mt-0.5">
                   Hubungkan Akun Database Sekolah
                 </h2>
-                <p className="text-sm text-stone-600 mt-1 max-w-xl leading-relaxed">
-                  Sandi admin telah terverifikasi. Untuk membaca data tanggapan wali murid dari Cloud Firestore, silakan hubungkan akun Google resmi pengelola database:{' '}
-                  <strong className="text-stone-900">{ADMIN_EMAIL}</strong>.
+                <p className="text-xs sm:text-sm text-stone-600 mt-1 max-w-xl leading-relaxed">
+                  Sandi admin telah terverifikasi. Untuk membaca dan mereset data tanggapan wali murid dari Cloud Firestore, hubungkan akun Google pengelola database:{' '}
+                  <strong className="text-stone-900 break-all">{ADMIN_EMAIL}</strong>.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
               {firebaseUser && !isCorrectAdminEmail && (
                 <button
                   type="button"
                   onClick={onDisconnectFirestore}
-                  className="px-3.5 py-2 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[44px] px-3.5 py-2 text-xs font-medium text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg transition-colors cursor-pointer"
                 >
                   Ganti Akun
                 </button>
@@ -213,7 +213,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onConnectFirestore}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
               >
                 <LogIn className="w-4 h-4 shrink-0" />
                 <span>Hubungkan {ADMIN_EMAIL}</span>
