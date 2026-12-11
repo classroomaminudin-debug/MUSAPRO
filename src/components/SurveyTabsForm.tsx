@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   AlertCircle,
+  Lock,
   Send,
 } from 'lucide-react';
 import type { StudentRecord } from '../data/students';
@@ -186,15 +187,21 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
             type="button"
             role="tab"
             aria-selected={activeTab === 'kbm'}
+            aria-disabled={!status.adminComplete}
             onClick={() => onChangeTab('kbm')}
             className={`min-h-[44px] px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-lg text-left transition-colors cursor-pointer flex items-center justify-between gap-3 ${
               activeTab === 'kbm'
                 ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 hover:text-stone-900'
+                : !status.adminComplete
+                  ? 'text-stone-400'
+                  : 'text-stone-600 hover:text-stone-900'
             }`}
           >
-            <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate">
-              2. Proses Belajar Mengajar
+            <span className="text-xs sm:text-sm font-semibold whitespace-nowrap truncate flex items-center gap-1.5">
+              {!status.adminComplete && (
+                <Lock className="w-3.5 h-3.5 shrink-0 text-stone-400" aria-hidden="true" />
+              )}
+              <span className="truncate">2. Proses Belajar Mengajar</span>
             </span>
             <span
               className={`text-xs font-mono-tabular shrink-0 ${
@@ -295,14 +302,20 @@ export const SurveyTabsForm: React.FC<SurveyTabsFormProps> = ({
               </div>
             </div>
 
-            <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-stone-200 flex items-center justify-end">
+            <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-xs text-stone-500 leading-relaxed">
+                {status.adminComplete
+                  ? 'Tab 1 sudah lengkap. Silakan lanjut ke Tab 2 untuk mengisi Proses Belajar Mengajar.'
+                  : `Lengkapi pertanyaan nomor 1 sampai 6 (${status.adminAnsweredCount}/${status.adminTotalRequired}) untuk melanjutkan ke Tab 2.`}
+              </p>
               <button
                 type="button"
+                disabled={!status.adminComplete}
                 onClick={() => {
                   onChangeTab('kbm');
                   window.scrollTo({ top: 240, behavior: 'smooth' });
                 }}
-                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#14532d] hover:bg-[#0f3f22] disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span className="sm:hidden">Lanjut ke Tab 2: Proses KBM</span>
                 <span className="hidden sm:inline">

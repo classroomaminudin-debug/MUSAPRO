@@ -24,6 +24,7 @@ import { type SchoolClass, type StudentRecord } from './data/students';
 import {
   INITIAL_SURVEY_ANSWERS,
   SURVEY_LIMITS,
+  getSurveyCompletionStatus,
   sanitizeField,
   type SurveyAnswers,
   type SurveyResponseRecord,
@@ -192,7 +193,7 @@ function MainPortal() {
     setActiveView('form');
   };
 
-  const handleSelectClass = (cls: SchoolClass) => {
+  const handleSelectClass = (cls: SchoolClass | '') => {
     setSelectedClass(cls);
     setSelectedStudent(null);
     setAlreadySubmitted(false);
@@ -201,11 +202,15 @@ function MainPortal() {
     setValidationError(null);
   };
 
-  const handleSelectStudent = async (student: StudentRecord) => {
+  const handleSelectStudent = async (student: StudentRecord | null) => {
     setSelectedStudent(student);
     setSubmitSuccess(null);
     setValidationError(null);
     setAlreadySubmitted(false);
+    if (!student) {
+      setCheckingSubmissionStatus(false);
+      return;
+    }
     if (answers.kbm_q2_waliKelasWaAktif === 'Tidak') {
       setAnswers((prev) => ({
         ...prev,
@@ -225,6 +230,24 @@ function MainPortal() {
     } finally {
       setCheckingSubmissionStatus(false);
     }
+  };
+
+  const handleChangeTab = (nextTab: FormTab) => {
+    if (nextTab === 'kbm') {
+      const completion = getSurveyCompletionStatus(
+        answers,
+        Boolean(selectedStudent)
+      );
+      if (!completion.adminComplete) {
+        setActiveTab('admin');
+        setValidationError(
+          `Tab 1 belum lengkap (${completion.adminAnsweredCount}/${completion.adminTotalRequired}). Mohon lengkapi seluruh pertanyaan nomor 1 sampai 6 pada Tab 1 (Pelayanan Administrasi) sebelum melanjutkan ke Tab 2.`
+        );
+        return;
+      }
+    }
+    setValidationError(null);
+    setActiveTab(nextTab);
   };
 
   const validateForm = (): string | null => {
@@ -395,6 +418,7 @@ function MainPortal() {
       setSelectedStudent(null);
       setSelectedClass('');
       setAlreadySubmitted(false);
+      setActiveTab('admin');
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
       const msg = err instanceof Error ? err.message : '';
@@ -467,7 +491,9 @@ function MainPortal() {
         isAdminUnlocked={Boolean(adminToken)}
         onNavigateForm={(tab) => {
           setActiveView('form');
-          if (tab) setActiveTab(tab);
+          if (tab) {
+            handleChangeTab(tab);
+          }
           if (selectedStudent) {
             void handleSelectStudent(selectedStudent);
           }
@@ -526,10 +552,13 @@ function MainPortal() {
 
             <SurveyTabsForm
               activeTab={activeTab}
-              onChangeTab={setActiveTab}
+              onChangeTab={handleChangeTab}
               selectedStudent={selectedStudent}
               answers={answers}
-              onChangeAnswers={setAnswers}
+              onChangeAnswers={(updater) => {
+                setValidationError(null);
+                setAnswers(updater);
+              }}
               submitting={submitting}
               isEditing={false}
               alreadySubmitted={alreadySubmitted}
